@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>福德浸信會｜執事會追蹤進度</title>
+<style>
+body{margin:0;background:#f6f3ed;color:#3c4540;font:17px system-ui,sans-serif;line-height:1.6}main{max-width:750px;margin:auto;padding:24px 18px}h1{color:#536f61;line-height:1.25}button,a{font:inherit}button{background:#536f61;color:white;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}a{color:#315d4d}article{padding:14px 18px;border-radius:12px;background:white;margin:10px 0;border:1px solid #e9e4dc}article h2{font-size:18px;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}article p{margin:4px 0 0;color:#536f61}
+</style>
+</head>
+<body>
+<main><h1>執事會追蹤進度</h1><p>福德浸信會 · 公開查閱</p>
+<button id="reload" type="button">更新進度</button>　<a href="./">申請同工權限</a>
+<p id="status" role="status"></p><section id="items" aria-label="公開追蹤事項"></section></main>
+<script src="./fude-config.js"></script><script src="./fude-api.js"></script>
+<script>
+const key=location.hash.slice(1);
+const statusLine=document.getElementById('status');
+const list=document.getElementById('items');
+const button=document.getElementById('reload');
+async function load() {
+  list.replaceChildren();
+  if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(key)){
+    statusLine.textContent='請使用教會提供的完整查閱連結。';
+    return;
+  }
+  button.disabled=true;
+  statusLine.textContent='正在載入進度…';
+  try {
+    const result=await window.fudeApi.publicProgress(key);
+    if(!result){statusLine.textContent='這個查閱連結已失效。';return;}
+    statusLine.textContent=result.items.length?'共 '+result.items.length+' 項公開進度':'目前沒有已公開的追蹤事項。';
+    for(const item of result.items){
+      const card=document.createElement('article'),title=document.createElement('h2'),meta=document.createElement('p');
+      title.textContent=item.summary;
+      meta.textContent=[item.department,item.status].filter(Boolean).join(' · ');
+      card.append(title,meta);
+      list.append(card);
+    }
+  } catch(error){statusLine.textContent='暫時無法載入，請稍後再試。';}
+  finally{button.disabled=false;}
+}
+button.addEventListener('click',load);
+addEventListener('pageshow',event=>{if(event.persisted)load();});
+load();
+</script></body></html>

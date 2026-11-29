@@ -71,11 +71,60 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
   #preview .bulletin-page {margin:0;break-inside:avoid;break-after:page;page-break-after:always;overflow:hidden}
   #preview .bulletin-page:last-child {break-after:auto;page-break-after:auto}
 }
-</style><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v6・資料保存在此裝置</span></header><main class="wrap"><nav class="tabs"><button class="tab active" data-v="schedule">主日輪值</button><button class="tab" data-v="bulletin">週報編輯</button><button class="tab" data-v="people">人員與崗位</button><button class="tab" data-v="meetings">執事會追蹤</button></nav>
-<section id="schedule" class="view"><div class="grid"><div><article class="card"><div class="row spread"><div><h2>主日服事輪值</h2><div class="muted">草稿按各崗位累計次數平均輪替，可逐格調整。</div></div><input id="month" class="input" type="month" value="2026-12"></div><p class="muted">選擇月份後按「一鍵排定本月」；每個崗位會依資格和服事次數輪替。</p><div class="leave-box"><b>請假／代班</b><div class="leave-controls"><input id="leaveDate" class="input" type="date"><select id="leavePerson" class="input"></select><input id="leaveReason" class="input" placeholder="請假原因（可不填）"><button id="replaceLeave" class="btn">登記並找代班</button></div><small>登記後只調整該日受影響的崗位。</small></div><div class="row" style="margin:14px 0"><button id="generate" class="btn">一鍵排定本月</button><button id="addSunday" class="btn">＋新增主日</button><button id="csv" class="btn">匯出 Excel 相容檔</button></div><p id="stats" class="muted"></p><div class="tablebox"><table id="table"></table></div></article><div class="note">請假或特殊主日可直接改名單。已發布後的臨時異動，也請在此更新再列印週報。</div></div></div></section>
-<section id="bulletin" class="view hidden"><div class="grid"><article class="card editor"><div class="row spread"><div><h2>本週週報</h2><div class="muted">內容會自動儲存在這台裝置的瀏覽器。</div>
+[hidden]{display:none!important}
+.access-shell{max-width:1150px;margin:18px auto;padding:0 16px}
+.access-form{display:flex;align-items:end;flex-wrap:wrap;gap:9px}
+.access-form label{display:grid;gap:4px}
+.cloud-tools{margin-bottom:18px}
+#cloudShare input{width:min(100%,570px)}
+#cloudStatus,#accessStatus{min-height:1.4em}
+@media print{.access-shell,.cloud-tools{display:none!important}}
+</style><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v7・同工共用工作台</span></header>
+<div class="access-shell" id="accessPanel" hidden>
+  <section class="card">
+    <div class="row spread"><h2 id="accessTitle">同工登入與權限申請</h2><div class="row">
+      <button class="btn sm secondary" id="refreshAccess">確認審核進度</button>
+      <button class="btn sm secondary" id="logout" hidden>登出</button>
+    </div></div>
+    <form id="authForm" class="access-form" hidden>
+      <label>電子郵件<input class="input" id="accountEmail" type="email" inputmode="email" autocomplete="username" required></label>
+      <label>密碼<input class="input" id="accountPassword" type="password" minlength="8" autocomplete="current-password" required></label>
+      <button class="btn" id="login">登入</button><button class="btn secondary" id="register">註冊</button>
+    </form>
+    <form id="accessRequest" class="access-form" hidden>
+      <label>姓名<input class="input" id="applicantName" maxlength="80" required></label>
+      <label>申請身分<select id="requestedRole" required></select></label>
+      <button class="btn">送出權限申請</button>
+    </form>
+    <p id="accessStatus" class="muted" role="status"></p>
+  </section>
+</div>
+<main class="wrap" id="workArea" hidden>
+  <section class="card cloud-tools" id="cloudTools">
+    <div class="row spread"><b id="cloudIdentity"></b><div class="row">
+      <button id="cloudSave" class="btn" disabled>儲存到雲端</button>
+      <button id="cloudReload" class="btn secondary">載入雲端最新版</button>
+      <button id="cloudBackup" class="btn secondary">下載草稿</button>
+      <button id="importFirst" class="btn gold" hidden>初始化共用資料</button>
+    </div></div>
+    <p id="cloudStatus" class="muted" role="status"></p>
+<p id="saveCollision" class="muted" hidden>請下載草稿，再載入雲端最新版並核對後重做有衝突的部分。</p>
+    <div id="cloudShare" hidden>
+      <label for="progressLink">執事會進度查閱連結</label>
+      <div class="row"><input class="input" id="progressLink" readonly>
+        <button id="copyProgress" class="btn sm">複製</button>
+        <button id="rotateProgress" class="btn sm secondary" hidden>更換連結</button></div>
+    </div>
+  </section>
+  <details class="card cloud-tools" id="accessAdmin" hidden>
+    <summary>權限審核</summary>
+    <button id="refreshQueue" class="btn sm secondary">更新申請清單</button>
+    <div id="accessQueue"></div>
+  </details><nav class="tabs"><button class="tab active" data-v="schedule">主日輪值</button><button class="tab" data-v="bulletin">週報編輯</button><button class="tab" data-v="people">人員與崗位</button><button class="tab" data-v="meetings">執事會追蹤</button></nav>
+<section id="schedule" class="view"><div class="grid"><div><article class="card"><div class="row spread"><div><h2>主日服事輪值</h2><div class="muted">草稿按各崗位累計次數平均輪替，可逐格調整。</div></div><input id="month" class="input" type="month" value="2026-12"></div><p class="muted">選擇月份後按「一鍵排定本月」；每個崗位會依資格和服事次數輪替。</p><div class="leave-box"><b>請假／代班</b><div class="leave-controls"><input id="leaveDate" class="input" type="date"><select id="leavePerson" class="input"></select><input id="leaveReason" class="input" placeholder="請假原因（可不填）"><button id="replaceLeave" class="btn">登記並找代班</button></div><small>登記後只調整該日受影響的崗位。</small></div><div class="row" style="margin:14px 0"><button id="generate" class="btn">一鍵排定本月</button><button id="addSunday" class="btn">＋新增主日</button><button id="csv" class="btn">匯出 Excel 相容檔</button></div><p id="stats" class="muted"></p><div class="tablebox"><table id="table"></table></div></article><div class="note">請假或特殊主日可直接改名單。臨時異動更新後，請重新列印週報。</div></div></div></section>
+<section id="bulletin" class="view hidden"><div class="grid"><article class="card editor"><div class="row spread"><div><h2>本週週報</h2><div class="muted">登入後，請按「儲存到雲端」分享編輯結果。</div>
 <div class="muted">A4 橫式、實際大小（100%）、雙面短邊翻轉，中間對折成四面 A5。</div><div id="printStatus" role="status"></div></div><div class="row"><input id="bdate" class="input" type="date"><button id="print" class="btn gold">列印／存成 PDF</button></div></div><div class="field"><label>證道主題</label><input id="title" class="input" placeholder="證道主題"></div><div class="field"><label>證道經文</label><input id="scripture" class="input" placeholder="經文範圍"></div><div class="field"><label>證道筆記／大綱</label><textarea id="notes"></textarea></div><div class="field"><label>金句</label><textarea id="verse"></textarea></div><div class="field"><label>信仰實踐</label><textarea id="practice"></textarea></div><div class="field"><label>消息公告（一行一則）</label><textarea id="announcements"></textarea></div><div class="field"><label>代禱事項（一行一則）</label><textarea id="prayers"></textarea></div><div class="field"><label>聚會時間表（同一天可輸入多場聚會）</label><div id="timesEditor"></div><textarea hidden id="times">星期日　08:30 禱告會　10:00 主日崇拜\n星期一　07:00 讚美操\n星期二　07:00 讚美操　08:00 彩虹生命教育　19:00 真愛小組\n星期三　07:00 讚美操　19:00 禱告會\n星期四　07:00 讚美操　09:00 好朋友的家－社區關懷據點\n星期五　07:00 讚美操　19:30 懷恩小組\n星期六　07:00 讚美操　09:30 福德快樂兒童營　12:00 標竿小組　19:30 信提小組</textarea></div></article><article class="card"><h2 class="noprint">列印預覽</h2><div id="preview" class="paper"></div></article></div></section>
-<section id="people" class="view hidden"><div class="grid"><div><article class="card"><div class="row spread"><h2>服事人員</h2><div class="row"><button id="restoreRoster" class="btn secondary">載入原輪值表名單</button><button id="newPerson" class="btn">＋新增人員</button></div></div><div class="muted">姓名、小組、RPG 分組、生日（MM-DD）和可服事崗位都能在這裡維護。生日填好後會自動出現在當月週報。</div><button id="editGroups" class="btn">設定小組選項</button><details id="serviceSummary" open>
+<section id="people" class="view hidden"><div class="grid"><div><article class="card"><div class="row spread"><h2>服事人員</h2><div class="row"><button id="newPerson" class="btn">＋新增人員</button></div></div><div class="muted">姓名、小組、RPG 分組、生日（MM-DD）和可服事崗位都能在這裡維護。生日填好後會自動出現在當月週報。</div><button id="editGroups" class="btn">設定小組選項</button><details id="serviceSummary" open>
 <summary><span id="serviceCountMonth"></span>服事統計</summary>
 <p class="muted">月份跟隨主日輪值頁。同一天兼兩個崗位，計為 1 天、2 人次。包含已排定的班表。</p>
 <div class="tablebox"><table><thead><tr><th>同工</th><th>服事天數</th><th>崗位人次</th><th>崗位明細</th></tr></thead><tbody id="serviceCounts"></tbody></table></div>
@@ -86,10 +135,28 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
 <label class="field">會議原文<textarea id="minuteText" rows="5"></textarea></label>
 <div class="row"><button class="btn" id="classifyMinutes">產生分類草稿</button><button class="btn gold" id="applyMinutes" disabled>確認匯入</button></div>
 <p id="minuteStatus" class="muted" role="status"></p><div id="minuteDraft"></div></article><article class="card"><div class="row spread"><h2>新增追蹤事項</h2><select id="taskFilter" class="input"><option value="open">未完成</option><option value="all">全部事項</option><option value="done">已完成</option></select></div><div class="meeting-form"><label>事項內容<input class="input" id="taskTitle" placeholder="要完成的工作"></label><label>來源會議<select class="input" id="taskMeeting"></select></label><label>負責部門<select class="input" id="taskDept"><option>崇拜部</option><option>財務</option><option>總務</option><option>行政</option><option>傳道</option><option>幹事</option></select></label><label>負責同工<input class="input" id="taskOwner" placeholder="姓名"></label><label>完成期限<input class="input" id="taskDue" type="date"></label><button class="btn" id="addTask">加入追蹤</button></div><div id="taskList"></div></article></div><aside><article class="card"><div class="row spread"><h2>部門職掌</h2><button class="btn sm" id="newDuty">＋新增</button></div><div class="muted">記下固定要持續執行的工作，並標註決議來源。</div><div id="departmentCards"></div><div id="dutyList"></div></article><article class="card"><h2>最近會議</h2><div id="meetingList"></div></article></aside></div></section><div class="footer">福德浸信會　同心・同道　｜　(07) 723-0323　高雄市前鎮區瑞信街 25 號</div></main>
+<script src="./fude-config.js"></script><script src="./fude-api.js"></script>
 <script>
-const seed={people:["冠廷", "人弘", "永蓉", "怡婷", "賜騰", "彩玲", "素真", "淑婷", "俊皓", "官伯", "裕芳", "怡潔", "珉瑋", "子翼", "惠婷", "育威", "鈺傑傳道", "予正", "美玲", "土金", "昆霖", "永昌", "永福", "子芹", "心慈", "慈恩", "育會", "泰億", "郁庭", "淑貞", "美娟", "虹伶"].map((name,i)=>({id:'p'+i,name,active:true,roles:[],birthday:'',group:'',rpg:''})),roles:[['禱告會',1],['招待（內）',1],['招待（外）',1],['主領',1],['配唱',2],['司琴',1],['司鼓',1],['音控',1],['兒童敬拜',2],['證道',1],['主日學',2],['奉獻禱告',1]].map((x,i)=>({id:'r'+i,name:x[0],count:x[1],active:true})),weeks:{},bulletins:{}};let d;try{d=JSON.parse(localStorage.getItem('fude-v1'))||seed}catch{d=seed}d.groups??=['懷恩小組','真愛小組','提摩太小組','信心小組','標竿小組','螺絲小組'];d.meetings??=[];d.tasks??=[];d.duties??=[];d.absences??=[];d.people.forEach(p=>{p.roles??=[];p.birthday??=""});const $=x=>document.getElementById(x),save=()=>localStorage.setItem('fude-v1',JSON.stringify(d)),activeR=()=>d.roles.filter(x=>x.active),activeP=()=>d.people.filter(x=>x.active),dates=m=>{if(!m)return [];let [y,mo]=m.split('-').map(Number),x=new Date(y,mo-1,1),a=[];while(x.getMonth()===mo-1){if(x.getDay()===0)a.push(new Date(x));x.setDate(x.getDate()+1)}return a},key=x=>[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');
+const seed={people:[],roles:[['禱告會',1],['招待（內）',1],['招待（外）',1],['主領',1],['配唱',2],['司琴',1],['司鼓',1],['音控',1],['兒童敬拜',2],['證道',1],['主日學',2],['奉獻禱告',1]].map((x,i)=>({id:'r'+i,name:x[0],count:x[1],active:true})),weeks:{},bulletins:{}};
+function normalizeState(value) {
+  value.groups??=['懷恩小組','真愛小組','提摩太小組','信心小組','標竿小組','螺絲小組'];
+  value.meetings??=[];
+  value.tasks??=[];
+  value.duties??=[];
+  value.absences??=[];
+  value.people??=[];
+  value.bulletins??={};
+  value.departmentOwners??={};
+  value.people.forEach(person=>{person.roles??=[];person.birthday??='';});
+  return value;
+}
+function readLocal() {
+  try {return JSON.parse(localStorage.getItem('fude-v1'));} catch {return null;}
+}
+let d=normalizeState((window.fudeApi?.configured?null:readLocal())??structuredClone(seed));
+const $=id=>document.getElementById(id),save=()=>saveState(),activeR=()=>d.roles.filter(x=>x.active),activeP=()=>d.people.filter(x=>x.active),dates=m=>{if(!m)return [];let [y,mo]=m.split('-').map(Number),x=new Date(y,mo-1,1),a=[];while(x.getMonth()===mo-1){if(x.getDay()===0)a.push(new Date(x));x.setDate(x.getDate()+1)}return a},key=x=>[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==b.dataset.v));if(b.dataset.v==='bulletin')preview();if(b.dataset.v==='people')showServiceCounts()});
-function schedule(){let ds=dates($('month').value),rs=activeR();$('stats').innerHTML=`<b style="font-size:25px;color:#183b56">${ds.length}</b> 個主日　·　<b style="font-size:25px;color:#183b56">${rs.length}</b> 個啟用崗位`;let h='<thead><tr><th>日期</th>'+rs.map(r=>`<th>${r.name}</th>`).join('')+'</tr></thead><tbody>';ds.forEach(x=>{let k=key(x),w=d.weeks[k]||{};h+=`<tr><td>${x.getMonth()+1}/${x.getDate()}</td>`+rs.map(r=>{let arr=w[r.id]||[];return `<td>${Array.from({length:r.count},(_,i)=>{let selected=arr[i]||'';return `<select data-day="${k}" data-r="${r.id}" data-slot="${i}"><option value="">未安排</option>${activeP().filter(p=>!p.roles.length||p.roles.includes(r.id)).map(p=>`<option value="${esc(p.name)}" ${selected===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`}).join('')}</td>`}).join('')+'</tr>'});$('table').innerHTML=h+'</tbody>';document.querySelectorAll('#table select').forEach(sel=>sel.onchange=()=>{let arr=d.weeks[sel.dataset.day]?.[sel.dataset.r]||[];arr[+sel.dataset.slot]=sel.value;d.weeks[sel.dataset.day]??={};d.weeks[sel.dataset.day][sel.dataset.r]=arr.filter(Boolean);save();preview();showServiceCounts()});$('leaveDate').value||=key(ds[0]||new Date());$('leavePerson').innerHTML='<option value="">選擇請假同工</option>'+activeP().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}
+function schedule(){let ds=dates($('month').value),rs=activeR();$('stats').innerHTML=`<b style="font-size:25px;color:#183b56">${ds.length}</b> 個主日　·　<b style="font-size:25px;color:#183b56">${rs.length}</b> 個啟用崗位`;let h='<thead><tr><th>日期</th>'+rs.map(r=>`<th>${esc(r.name)}</th>`).join('')+'</tr></thead><tbody>';ds.forEach(x=>{let k=key(x),w=d.weeks[k]||{};h+=`<tr><td>${x.getMonth()+1}/${x.getDate()}</td>`+rs.map(r=>{let arr=w[r.id]||[];return `<td>${Array.from({length:r.count},(_,i)=>{let selected=arr[i]||'';if(cloudRole==='member')return '<div>'+esc(selected||'未安排')+'</div>';return `<select data-day="${esc(k)}" data-r="${esc(r.id)}" data-slot="${i}"><option value="">未安排</option>${activeP().filter(p=>!p.roles.length||p.roles.includes(r.id)).map(p=>`<option value="${esc(p.name)}" ${selected===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`}).join('')}</td>`}).join('')+'</tr>'});$('table').innerHTML=h+'</tbody>';document.querySelectorAll('#table select').forEach(sel=>{sel.disabled=cloudRole==='member';sel.onchange=()=>{let arr=d.weeks[sel.dataset.day]?.[sel.dataset.r]||[];arr[+sel.dataset.slot]=sel.value;d.weeks[sel.dataset.day]??={};d.weeks[sel.dataset.day][sel.dataset.r]=arr.filter(Boolean);save();preview();showServiceCounts()}});$('leaveDate').value||=key(ds[0]||new Date());$('leavePerson').innerHTML='<option value="">選擇請假同工</option>'+activeP().map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}
 $('month').onchange=()=>{schedule();showServiceCounts()};$('generate').onclick=()=>{
   if (!$('month').value) {alert('請先選擇月份。');return;}
   const selectedDates=dates($('month').value).map(key);
@@ -146,9 +213,9 @@ $('editGroups').onclick=()=>{
   save();
   peopleUI();
 };
-function peopleUI(){$('peopleList').innerHTML=d.people.map(p=>`<div class="person-card"><div class="person-main"><input class="input" data-p="${p.id}" value="${esc(p.name)}" aria-label="姓名"><select data-group="${p.id}" aria-label="小組"><option value="">未填小組</option>${[...new Set([...(d.groups||[]),p.group].filter(Boolean))].map(group=>`<option value="${esc(group)}" ${p.group===group?'selected':''}>${esc(group)}</option>`).join('')}</select><input class="input" data-rpg="${p.id}" value="${esc(p.rpg||'')}" placeholder="RPG 分組"><input class="input" data-birthday="${p.id}" value="${esc(p.birthday||'')}" placeholder="生日 MM-DD"><select data-a="${p.id}"><option value="1" ${p.active?'selected':''}>服事中</option><option value="0" ${!p.active?'selected':''}>暫停</option></select><button class="btn sm" data-del="${p.id}">刪除</button></div><div class="role-chips"><small>可服事崗位（全亮代表未限定）</small>${activeR().map(r=>`<button class="role-chip ${!p.roles.length||p.roles.includes(r.id)?'selected':''}" data-person-role="${p.id}" data-rid="${r.id}">${esc(r.name)}</button>`).join('')}</div></div>`).join('');$('roleList').innerHTML=d.roles.map(r=>`<div class="role"><input class="input" data-role="${r.id}" value="${esc(r.name)}"><input class="input" type="number" min="1" data-count="${r.id}" value="${r.count}"><button class="btn sm" data-toggle="${r.id}">${r.active?'使用中':'已停用'}</button></div>`).join('');document.querySelectorAll('[data-p]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.p).name=e.value.trim();save();schedule()});document.querySelectorAll('[data-birthday]').forEach(e=>e.onchange=()=>{let val=e.value.trim();if(val&&!/^\d{2}-\d{2}$/.test(val)){alert('生日請用月-日格式，例如 03-08');return}d.people.find(p=>p.id===e.dataset.birthday).birthday=val;save();preview()});document.querySelectorAll('[data-group]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.group).group=e.value.trim();save()});document.querySelectorAll('[data-rpg]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.rpg).rpg=e.value.trim();save()});document.querySelectorAll('[data-person-role]').forEach(e=>e.onclick=()=>{let p=d.people.find(p=>p.id===e.dataset.personRole),rid=e.dataset.rid;if(!p.roles.length)p.roles=[rid];else if(p.roles.includes(rid))p.roles=p.roles.filter(x=>x!==rid);else p.roles.push(rid);save();peopleUI();schedule()});document.querySelectorAll('[data-a]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.a).active=e.value==='1';save();schedule()});document.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{d.people=d.people.filter(p=>p.id!==e.dataset.del);save();peopleUI();schedule()});document.querySelectorAll('[data-role]').forEach(e=>e.onchange=()=>{d.roles.find(r=>r.id===e.dataset.role).name=e.value;save();schedule()});document.querySelectorAll('[data-count]').forEach(e=>e.onchange=()=>{d.roles.find(r=>r.id===e.dataset.count).count=Math.max(1,+e.value);save();schedule()});document.querySelectorAll('[data-toggle]').forEach(e=>e.onclick=()=>{let r=d.roles.find(r=>r.id===e.dataset.toggle);r.active=!r.active;save();peopleUI();schedule()})}
-$('restoreRoster').onclick=()=>{if(!confirm('載入原輪值表中的服事人員姓名？現有生日、小組、RPG 分組資料會保留。'))return;let roster=["冠廷", "人弘", "永蓉", "怡婷", "賜騰", "彩玲", "素真", "淑婷", "俊皓", "官伯", "裕芳", "怡潔", "珉瑋", "子翼", "惠婷", "育威", "鈺傑傳道", "予正", "美玲", "土金", "昆霖", "永昌", "永福", "子芹", "心慈", "慈恩", "育會", "泰億", "郁庭", "淑貞", "美娟", "虹伶"];let old=d.people.slice();d.people=roster.map((name,i)=>{let p=old[i]||{};return {...p,id:p.id||'p'+i,name,active:p.active!==false,roles:p.roles||[],birthday:p.birthday||'',group:p.group||'',rpg:p.rpg||''}}).concat(old.slice(roster.length));Object.values(d.weeks).forEach(w=>Object.keys(w).forEach(r=>{w[r]=(w[r]||[]).map(n=>{let m=n.match(/^同工(\d+)$/);return m?roster[+m[1]-1]||n:n})}));save();peopleUI();schedule();preview()};$('newPerson').onclick=()=>{let n=prompt('服事人員姓名');if(n){d.people.push({id:'p'+Date.now(),name:n,active:true,roles:[],birthday:'',group:'',rpg:''});save();peopleUI();schedule()}};$('newRole').onclick=()=>{let n=prompt('服事崗位名稱');if(n){d.roles.push({id:'r'+Date.now(),name:n,count:1,active:true});save();peopleUI();schedule()}};
-function form(){return {date:$('bdate').value,title:$('title').value,scripture:$('scripture').value,notes:$('notes').value,verse:$('verse').value,practice:$('practice').value,announcements:$('announcements').value,prayers:$('prayers').value,times:$('times').value}}function preview(){$('printStatus').textContent='';let b=form(),w=d.weeks[b.date]||{},day=b.date?new Date(b.date+'T00:00:00'):new Date(),dateLabel=`${day.getFullYear()}/${String(day.getMonth()+1).padStart(2,'0')}/${String(day.getDate()).padStart(2,'0')}`,roleItems=activeR().map(r=>`<div class="service-item"><span>${esc(r.name)}</span><b>${esc((w[r.id]||[]).join('、'))||'　'}</b></div>`).join(''),program=[['1. 宣召／詩歌敬拜','怡潔姐妹'],['2. 主禱文','全體'],['3. 主日學','予正、怡婷'],['4. 證道',`${b.title||''}　鈺傑傳道`],['經文',b.scripture||''],['5. 回應','全體'],['6. 奉獻','裕芳姐妹'],['7. 禱告','鈺傑傳道']].map(x=>`<div class="program-row"><b>${x[0]}</b><span>${esc(x[1])}</span></div>`).join('');let birthdayText=d.people.filter(p=>p.active&&p.birthday&&p.birthday.startsWith(String(day.getMonth()+1).padStart(2,'0')+'-')).sort((a,b)=>a.birthday.localeCompare(b.birthday)).map(p=>p.birthday.slice(3)+'日 '+p.name).join('、'),nextWed=new Date(day);let addDays=(3-nextWed.getDay()+7)%7;if(addDays===0)addDays=7;nextWed.setDate(nextWed.getDate()+addDays);let autoNotes=`1. 本月壽星：${birthdayText||'（尚未登錄）'}\n\n2. 禱告會：${nextWed.getMonth()+1}/${nextWed.getDate()}（三）晚上 7 點\n\n`;const meetings=parseTimes(b.times);
+function peopleUI(){$('peopleList').innerHTML=d.people.map(p=>`<div class="person-card"><div class="person-main"><input class="input" data-p="${esc(p.id)}" value="${esc(p.name)}" aria-label="姓名"><select data-group="${esc(p.id)}" aria-label="小組"><option value="">未填小組</option>${[...new Set([...(d.groups||[]),p.group].filter(Boolean))].map(group=>`<option value="${esc(group)}" ${p.group===group?'selected':''}>${esc(group)}</option>`).join('')}</select><input class="input" data-rpg="${esc(p.id)}" value="${esc(p.rpg||'')}" placeholder="RPG 分組"><input class="input" data-birthday="${esc(p.id)}" value="${esc(p.birthday||'')}" placeholder="生日 MM-DD"><select data-a="${esc(p.id)}"><option value="1" ${p.active?'selected':''}>服事中</option><option value="0" ${!p.active?'selected':''}>暫停</option></select><button class="btn sm" data-del="${esc(p.id)}">刪除</button></div><div class="role-chips"><small>可服事崗位（全亮代表未限定）</small>${activeR().map(r=>`<button class="role-chip ${!p.roles.length||p.roles.includes(r.id)?'selected':''}" data-person-role="${esc(p.id)}" data-rid="${esc(r.id)}">${esc(r.name)}</button>`).join('')}</div></div>`).join('');$('roleList').innerHTML=d.roles.map(r=>`<div class="role"><input class="input" data-role="${esc(r.id)}" value="${esc(r.name)}"><input class="input" type="number" min="1" data-count="${esc(r.id)}" value="${r.count}"><button class="btn sm" data-toggle="${esc(r.id)}">${r.active?'使用中':'已停用'}</button></div>`).join('');document.querySelectorAll('[data-p]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.p).name=e.value.trim();save();schedule()});document.querySelectorAll('[data-birthday]').forEach(e=>e.onchange=()=>{let val=e.value.trim();if(val&&!/^\d{2}-\d{2}$/.test(val)){alert('生日請用月-日格式，例如 03-08');return}d.people.find(p=>p.id===e.dataset.birthday).birthday=val;save();preview()});document.querySelectorAll('[data-group]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.group).group=e.value.trim();save()});document.querySelectorAll('[data-rpg]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.rpg).rpg=e.value.trim();save()});document.querySelectorAll('[data-person-role]').forEach(e=>e.onclick=()=>{let p=d.people.find(p=>p.id===e.dataset.personRole),rid=e.dataset.rid;if(!p.roles.length)p.roles=[rid];else if(p.roles.includes(rid))p.roles=p.roles.filter(x=>x!==rid);else p.roles.push(rid);save();peopleUI();schedule()});document.querySelectorAll('[data-a]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.a).active=e.value==='1';save();schedule()});document.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{d.people=d.people.filter(p=>p.id!==e.dataset.del);save();peopleUI();schedule()});document.querySelectorAll('[data-role]').forEach(e=>e.onchange=()=>{d.roles.find(r=>r.id===e.dataset.role).name=e.value;save();schedule()});document.querySelectorAll('[data-count]').forEach(e=>e.onchange=()=>{d.roles.find(r=>r.id===e.dataset.count).count=Math.max(1,+e.value);save();schedule()});document.querySelectorAll('[data-toggle]').forEach(e=>e.onclick=()=>{let r=d.roles.find(r=>r.id===e.dataset.toggle);r.active=!r.active;save();peopleUI();schedule()})}
+$('newPerson').onclick=()=>{let n=prompt('服事人員姓名');if(n){d.people.push({id:'p'+Date.now(),name:n,active:true,roles:[],birthday:'',group:'',rpg:''});save();peopleUI();schedule()}};$('newRole').onclick=()=>{let n=prompt('服事崗位名稱');if(n){d.roles.push({id:'r'+Date.now(),name:n,count:1,active:true});save();peopleUI();schedule()}};
+function form(){return {date:$('bdate').value,title:$('title').value,scripture:$('scripture').value,notes:$('notes').value,verse:$('verse').value,practice:$('practice').value,announcements:$('announcements').value,prayers:$('prayers').value,times:$('times').value}}function preview(){$('printStatus').textContent='';let b=form(),w=d.weeks[b.date]||{},day=b.date?new Date(b.date+'T00:00:00'):new Date(),dateLabel=`${day.getFullYear()}/${String(day.getMonth()+1).padStart(2,'0')}/${String(day.getDate()).padStart(2,'0')}`,roleItems=activeR().map(r=>`<div class="service-item"><span>${esc(r.name)}</span><b>${esc((w[r.id]||[]).join('、'))||'　'}</b></div>`).join(''),program=[['1. 宣召／詩歌敬拜',(w.r3||[]).join('、')],['2. 主禱文','全體'],['3. 主日學',(w.r10||[]).join('、')],['4. 證道',`${b.title||''}　鈺傑傳道`],['經文',b.scripture||''],['5. 回應','全體'],['6. 奉獻',(w.r11||[]).join('、')],['7. 禱告','鈺傑傳道']].map(x=>`<div class="program-row"><b>${x[0]}</b><span>${esc(x[1])}</span></div>`).join('');let birthdayText=d.people.filter(p=>p.active&&p.birthday&&p.birthday.startsWith(String(day.getMonth()+1).padStart(2,'0')+'-')).sort((a,b)=>a.birthday.localeCompare(b.birthday)).map(p=>p.birthday.slice(3)+'日 '+p.name).join('、'),nextWed=new Date(day);let addDays=(3-nextWed.getDay()+7)%7;if(addDays===0)addDays=7;nextWed.setDate(nextWed.getDate()+addDays);let autoNotes=`1. 本月壽星：${birthdayText||'（尚未登錄）'}\n\n2. 禱告會：${nextWed.getMonth()+1}/${nextWed.getDate()}（三）晚上 7 點\n\n`;const meetings=parseTimes(b.times);
 const meetingHtml='<table class="meeting-table"><tbody>'+weekdays.map(day=>`<tr><th>${day}</th><td>${esc(meetings[day]||'—')}</td></tr>`).join('')+'</tbody></table>';
 $('preview').innerHTML=`<div class="bulletin-page page-one"><div class="page-one-left"><div class="sermon-label">證道筆記</div><div class="sermon-meta">主題：${esc(b.title)}<br>經文：${esc(b.scripture)}</div><div class="sermon-notes">${esc(b.notes)}</div><div class="verse-box"><b>金句：</b>${esc(b.verse)}</div><div class="practice-box"><b>信仰實踐：</b>${esc(b.practice)}</div></div><div class="page-one-right"><h2>【消息站】</h2><div class="bulletin-text">${esc(autoNotes)}<br><br>${esc(b.announcements)}</div><h3>代禱事項：</h3><div class="bulletin-text">${esc(b.prayers)}<br>請弟兄姐妹持續守望，願主藉著我們的禱告成就美事！</div></div></div><div class="bulletin-page page-two"><div class="page-two-left"><div class="service-title">${day.getMonth()+1}/${day.getDate()} 主日服事表</div><div class="service-grid">${roleItems}</div><h3 class="meeting-title">聚會時間表</h3><div class="meeting-text">${meetingHtml}</div><div class="church-footer">教會成立：2006 年 12 月 30 日　駐堂傳道：金鈺傑傳道<br>電話：(07)7230323　會址：高雄市前鎮區瑞信街 25 號<br>財團法人基督教福德浸信會　統一編號：85521749</div></div><div class="page-two-right"><img class="church-photo" src="bulletin-photo.jpg"><h1>福德浸信會週報</h1><div class="church-motto">同心 ✝ 同道</div><div class="worship-title">主日崇拜 <span>${dateLabel}</span></div><div class="program-list">${program}</div></div></div>`;
   $('preview').prepend($('preview').querySelector('.page-two'));
@@ -197,7 +264,7 @@ $('print').onclick=()=>{
 };
 
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function renderMeetings(){let ms=d.meetings.slice().sort((a,b)=>b.date.localeCompare(a.date));$('taskMeeting').innerHTML='<option value="">未連結會議</option>'+ms.map(m=>`<option value="${m.id}">${m.date}｜${esc(m.title)}</option>`).join('');$('meetingList').innerHTML=ms.length?ms.map(m=>`<div class="meeting-entry"><b>${m.date}｜${esc(m.title)}</b>${m.sourceFile?'<small>來源檔：'+esc(m.sourceFile)+'</small>':''}<p>${esc(m.notes)}</p></div>`).join(''):'<p class="muted">尚無會議紀錄</p>';let f=$('taskFilter').value;let ts=d.tasks.filter(t=>f==='all'||(f==='done'?t.status==='已完成':t.status!=='已完成')).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));$('taskList').innerHTML=ts.length?ts.map(t=>`<div class="task-entry"><div class="task-main"><b>${esc(t.title)}</b><span class="task-tag">${esc(t.dept)}${t.owner?'・'+esc(t.owner):''}</span><small>期限 ${t.due||'未設定'}　｜　會議 ${esc(d.meetings.find(m=>m.id===t.meetingId)?.date||'未連結')}</small></div><select class="input task-status" data-task="${t.id}"><option ${t.status==='待處理'?'selected':''}>待處理</option><option ${t.status==='進行中'?'selected':''}>進行中</option><option ${t.status==='已完成'?'selected':''}>已完成</option></select><button class="btn sm" data-task-del="${t.id}">移除</button></div>`).join(''):'<p class="muted">目前沒有符合條件的追蹤事項</p>';document.querySelectorAll('[data-task]').forEach(e=>e.onchange=()=>{let t=d.tasks.find(x=>x.id===e.dataset.task);t.status=e.value;save();renderMeetings()});document.querySelectorAll('[data-task-del]').forEach(e=>e.onclick=()=>{d.tasks=d.tasks.filter(t=>t.id!==e.dataset.taskDel);save();renderMeetings()});$('dutyList').innerHTML=d.duties.length?d.duties.map((x,i)=>`<div class="duty-entry"><b>${esc(x.dept)}</b><p>${esc(x.text)}</p><small>來源：${esc(x.source||'尚未註記')}</small><button class="btn sm secondary" data-duty-edit="${i}">編輯</button> <button class="btn sm" data-duty-del="${i}">刪除</button></div>`).join(''):'<p class="muted">尚未建立職掌清單</p>';document.querySelectorAll('[data-duty-edit]').forEach(button=>button.onclick=()=>{
+function renderMeetings(){let ms=d.meetings.slice().sort((a,b)=>b.date.localeCompare(a.date));$('taskMeeting').innerHTML='<option value="">未連結會議</option>'+ms.map(m=>`<option value="${esc(m.id)}">${esc(m.date)}｜${esc(m.title)}</option>`).join('');$('meetingList').innerHTML=ms.length?ms.map(m=>`<div class="meeting-entry"><b>${esc(m.date)}｜${esc(m.title)}</b>${m.sourceFile?'<small>來源檔：'+esc(m.sourceFile)+'</small>':''}<p>${esc(m.notes)}</p></div>`).join(''):'<p class="muted">尚無會議紀錄</p>';let f=$('taskFilter').value;let ts=d.tasks.filter(t=>f==='all'||(f==='done'?t.status==='已完成':t.status!=='已完成')).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));$('taskList').innerHTML=ts.length?ts.map(t=>`<div class="task-entry"><div class="task-main"><b>${esc(t.title)}</b><span class="task-tag">${esc(t.dept)}${t.owner?'・'+esc(t.owner):''}</span><small>期限 ${esc(t.due||'未設定')}　｜　會議 ${esc(d.meetings.find(m=>m.id===t.meetingId)?.date||'未連結')}</small></div><select class="input task-status" data-task="${esc(t.id)}"><option ${t.status==='待處理'?'selected':''}>待處理</option><option ${t.status==='進行中'?'selected':''}>進行中</option><option ${t.status==='已完成'?'selected':''}>已完成</option></select><div class="row">${cloudMode&&fullRoles.includes(cloudRole)?'<button class="btn sm secondary" data-public-task="'+esc(t.id)+'">'+(t.publicSummary?'已公開・編輯':'設定公開摘要')+'</button>':''}<button class="btn sm" data-task-del="${esc(t.id)}">移除</button></div></div>`).join(''):'<p class="muted">目前沒有符合條件的追蹤事項</p>';document.querySelectorAll('[data-task]').forEach(e=>e.onchange=()=>{let t=d.tasks.find(x=>x.id===e.dataset.task);t.status=e.value;save();renderMeetings()});document.querySelectorAll('[data-public-task]').forEach(button=>button.onclick=()=>updatePublicSummary(d.tasks.find(task=>task.id===button.dataset.publicTask)));document.querySelectorAll('[data-task-del]').forEach(e=>e.onclick=()=>{d.tasks=d.tasks.filter(t=>t.id!==e.dataset.taskDel);save();renderMeetings()});$('dutyList').innerHTML=d.duties.length?d.duties.map((x,i)=>`<div class="duty-entry"><b>${esc(x.dept)}</b><p>${esc(x.text)}</p><small>來源：${esc(x.source||'尚未註記')}</small><button class="btn sm secondary" data-duty-edit="${i}">編輯</button> <button class="btn sm" data-duty-del="${i}">刪除</button></div>`).join(''):'<p class="muted">尚未建立職掌清單</p>';document.querySelectorAll('[data-duty-edit]').forEach(button=>button.onclick=()=>{
   const item=d.duties[Number(button.dataset.dutyEdit)];
   const text=prompt('編輯職掌',item.text);
   if(text?.trim()){item.text=text.trim();save();renderMeetings()}
@@ -210,7 +277,7 @@ const departments = [
   {name:'行政', position:'一般行政執事', duties:['與幹事協作，管理會議紀錄、公告、行事曆及行政文件。','追蹤跨部門決議，確認負責人、期限及下次回報事項。'], keywords:/行政|會議紀錄|公告|行事曆|文書|名冊|檔案|寄發|通知/}
 ];
 const meetingDepartments = [...departments.map(dept=>dept.name), '傳道', '幹事'];
-d.departmentOwners ??= {};
+function installDutyTemplates() {
 if (!d.hasDutyTemplates) {
   for (const dept of departments) {
     dept.duties.forEach((text, index)=>{
@@ -220,6 +287,7 @@ if (!d.hasDutyTemplates) {
     });
   }
   d.hasDutyTemplates = true;
+}
 }
 
 function departmentOptions(selected, allowBlank=false) {
@@ -426,5 +494,359 @@ $('applyMinutes').onclick=()=>{
   importStatus.textContent='已儲存會議及 '+reviewed.length+' 項確認收錄的內容。';
 };
 
-function dl(){let rows=[['日期','服事崗位','服事人員']];Object.entries(d.weeks).sort().forEach(([date,w])=>Object.entries(w).forEach(([rid,ns])=>ns.forEach(n=>rows.push([date,d.roles.find(r=>r.id===rid)?.name||rid,n]))));let blob=new Blob(['\ufeff'+rows.map(a=>a.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='福德服事紀錄.csv';a.click()}$('csv').onclick=$('allCsv').onclick=dl;function init(){peopleUI();schedule();loadB();showDepartmentTemplates();renderMeetings();showServiceCounts();save()}init();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+function dl(){let rows=[['日期','服事崗位','服事人員']];Object.entries(d.weeks).sort().forEach(([date,w])=>Object.entries(w).forEach(([rid,ns])=>ns.forEach(n=>rows.push([date,d.roles.find(r=>r.id===rid)?.name||rid,n]))));let blob=new Blob(['\ufeff'+rows.map(a=>a.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='福德服事紀錄.csv';a.click()}$('csv').onclick=$('allCsv').onclick=dl;function paintWorkspace(){peopleUI();schedule();loadB();showDepartmentTemplates();renderMeetings();showServiceCounts()}
+const accessLabels={admin:'管理員',pastor:'傳道／牧者',deacon:'執事',staff:'幹事',leader:'領袖／小組長',member:'會友'};
+const accessStatuses={pending:'待審核',approved:'已核准',denied:'未核准',revoked:'已撤銷'};
+const fullRoles=['admin','pastor','deacon','staff'];
+const api=window.fudeApi;
+let cloudRole='';
+let cloudVersion=0;
+let cloudDirty=false;
+let cloudBusy=false;
+let cloudReady=false;
+let cloudBase=null;
+let shareKey='';
+let accessLoading=false;
+const cloudMode=Boolean(api?.configured);
+
+function accessOptions(selected='',withAdmin=false) {
+  return Object.entries(accessLabels).filter(([id])=>withAdmin||id!=='admin').map(([id,name])=>
+    '<option value="'+id+'"'+(selected===id?' selected':'')+'>'+name+'</option>'
+  ).join('');
+}
+function cloudMessage(text){$('cloudStatus').textContent=text;}
+function accessMessage(text){$('accessStatus').textContent=text;}
+function mayWrite(){return fullRoles.includes(cloudRole)||cloudRole==='leader';}
+function saveState() {
+  if (!cloudMode) {
+    localStorage.setItem('fude-v1',JSON.stringify(d));
+    return;
+  }
+  if (!cloudReady||!mayWrite()) return;
+  cloudDirty=true;
+  $('cloudSave').disabled=false;
+  cloudMessage('有變更尚未儲存到雲端');
+}
+
+function setShareLink(value) {
+  shareKey=value||'';
+  if(!shareKey){$('progressLink').value='';return;}
+  const link=new URL('./progress.html',location.href);
+  link.hash=shareKey;
+  $('progressLink').value=link.href;
+}
+function showWorkArea(role) {
+  const full=fullRoles.includes(role);
+  const member=role==='member';
+  document.querySelectorAll('.tab[data-v]').forEach(button=>{
+    button.hidden=!full&&button.dataset.v!=='schedule';
+  });
+  for(const id of ['addSunday','csv','generate']) $(id).hidden=member;
+  document.querySelector('.leave-box').hidden=!full;
+  $('accessAdmin').hidden=role!=='admin';
+  $('rotateProgress').hidden=role!=='admin';
+  $('cloudSave').hidden=member;
+  $('cloudBackup').hidden=member;
+  $('cloudShare').hidden=!full;
+  $('cloudIdentity').textContent=accessLabels[role]||'本機試用';
+  $('workArea').hidden=false;
+  if(!full) document.querySelector('.tab[data-v="schedule"]').click();
+}
+function renderCloudData(data) {
+  d=normalizeState(data??structuredClone(seed));
+  installDutyTemplates();
+  paintWorkspace();
+  if (cloudRole==='member') $('table').querySelectorAll('select').forEach(field=>field.disabled=true);
+}
+function lockWorkspace() {
+  cloudReady=false;
+  if(cloudRole&&cloudDirty) downloadCloudDraft();
+  cloudDirty=false;
+  $('saveCollision').hidden=true;
+  cloudRole='';
+  cloudVersion=0;
+  cloudBase=null;
+  ++fileReadSequence;
+  importedFile='';
+  setShareLink('');
+  $('workArea').hidden=true;
+  $('accessAdmin').hidden=true;
+  $('accessQueue').replaceChildren();
+  $('meetingList').replaceChildren();
+  $('taskList').replaceChildren();
+  $('dutyList').replaceChildren();
+  $('peopleList').replaceChildren();
+  $('preview').replaceChildren();
+  $('table').replaceChildren();
+  $('minuteText').value='';
+  $('minuteStatus').textContent='';
+  $('meetingNotes').value='';
+  $('meetingTitle').value='';
+  $('taskTitle').value='';
+  $('taskOwner').value='';
+  $('taskDue').value='';
+  $('importFirst').hidden=true;
+  resetMinuteDraft();
+  renderCloudData(null);
+}
+
+async function checkAccess() {
+  if(accessLoading||cloudBusy) return;
+  accessLoading=true;
+  try {
+    if(!api.hasSession()) {
+      lockWorkspace();
+      $('authForm').hidden=false;
+      $('logout').hidden=true;
+      $('accessRequest').hidden=true;
+      accessMessage('');
+      return;
+    }
+    $('authForm').hidden=true;
+    $('logout').hidden=false;
+    const info=await api.workspace('status');
+    $('accessRequest').hidden=!['none','denied','revoked'].includes(info.status);
+    if(info.status!=='approved') {
+      lockWorkspace();
+      accessMessage(info.status==='none'?'先填寫姓名與要申請的身分。':accessStatuses[info.status]);
+      return;
+    }
+    if(cloudReady&&cloudRole!==info.role) lockWorkspace();
+    if(!cloudReady) await loadCloud();
+    accessMessage('已登入 · '+accessLabels[info.role]);
+  } catch(error) {
+    if(error.status===401||error.status===403||error.code==='42501'||!api.hasSession()) {
+      lockWorkspace();
+      $('authForm').hidden=false;
+      $('logout').hidden=!api.hasSession();
+    }
+    accessMessage('無法確認權限：'+error.message);
+  } finally {accessLoading=false;}
+}
+
+async function loadCloud() {
+  const result=await api.workspace('read');
+  cloudRole=result.role;
+  cloudVersion=result.version;
+  setShareLink(result.shareKey);
+  cloudDirty=false;
+  $('saveCollision').hidden=true;
+  cloudReady=true;
+  renderCloudData(result.data);
+  cloudBase=structuredClone(d);
+  showWorkArea(cloudRole);
+  $('cloudSave').disabled=true;
+  $('importFirst').hidden=result.data!==null||!fullRoles.includes(cloudRole);
+  $('cloudSave').hidden=!mayWrite()||result.data===null;
+  cloudMessage(result.data===null?'共用資料庫尚未初始化':'已讀取雲端資料');
+  if(cloudRole==='admin') await loadQueue();
+}
+
+async function loadQueue() {
+  const queue=await api.workspace('queue');
+  $('accessQueue').innerHTML=queue.length?queue.map(item=>
+    '<div class="duty-entry"><b>'+esc(item.name)+'</b> · '+esc(item.email)+'<p>'+
+    esc(accessStatuses[item.status])+' · 申請 '+esc(accessLabels[item.requestedRole])+
+    (item.role?' · 權限 '+esc(accessLabels[item.role]):'')+'</p><div class="row">'+
+    '<select aria-label="核准身分">'+accessOptions(item.role||item.requestedRole,true)+'</select>'+
+    '<button class="btn sm" data-review-id="'+esc(item.id)+'" data-review-status="approved">核准／更新</button>'+
+    (['pending','approved'].includes(item.status)?'<button class="btn sm secondary" data-review-id="'+esc(item.id)+'" data-review-status="'+(item.status==='pending'?'denied':'revoked')+'">'+(item.status==='pending'?'不核准':'撤銷')+'</button>':'')+
+    '</div></div>').join(''):'<p class="muted">目前沒有申請紀錄。</p>';
+  $('accessQueue').querySelectorAll('[data-review-id]').forEach(button=>button.onclick=()=>{
+    const item=queue.find(row=>row.id===button.dataset.reviewId);
+    const role=button.parentElement.querySelector('select').value;
+    const status=button.dataset.reviewStatus;
+    if (!confirm(accessStatuses[status]+' '+item.name+(status==='approved'?'為'+accessLabels[role]:'')+'？')) return;
+    return cloudAction(async()=>{
+      const result=await api.workspace('review',{id:item.id,role,status,expectedStatus:item.status,expectedRole:item.role});
+      await loadQueue();
+      cloudMessage(result.ok?'已更新權限':'這筆申請已由其他管理員更新，請重新確認。');
+    });
+  });
+}
+
+async function cloudAction(action) {
+  if(cloudBusy||accessLoading) return;
+  cloudBusy=true;
+  const controls=$('workArea');
+  controls.inert=true;
+  try {await action();}
+  catch(error){
+    if(error.status===401||error.status===403||error.code==='42501') {
+      lockWorkspace();
+      accessMessage('目前沒有這項操作的權限，請重新確認登入。');
+    }
+    cloudMessage(error.message);
+  } finally {controls.inert=false;cloudBusy=false;}
+}
+function mergeWorkspace(base, draft, latest, conflicts, path=[]) {
+  const same=(a,b)=>{
+    if(a===b) return true;
+    if(Array.isArray(a)&&Array.isArray(b)) return a.length===b.length&&a.every((value,i)=>same(value,b[i]));
+    if(!isRecord(a)||!isRecord(b)) return false;
+    const keys=Object.keys(a);
+    return keys.length===Object.keys(b).length&&keys.every(key=>Object.hasOwn(b,key)&&same(a[key],b[key]));
+  };
+  const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+  function merge(original, own, other, level) {
+    if(same(original,own)) return other;
+    if(same(original,other)||same(own,other)) return own;
+    if(isRecord(original)&&isRecord(own)&&isRecord(other)) {
+      const keys=new Set([...Object.keys(original),...Object.keys(own),...Object.keys(other)]);
+      return Object.fromEntries([...keys].map(key=>[
+        key,merge(Object.hasOwn(original,key)?original[key]:undefined,
+          Object.hasOwn(own,key)?own[key]:undefined,Object.hasOwn(other,key)?other[key]:undefined,[...level,key])
+      ]).filter(([,value])=>value!==undefined));
+    }
+    conflicts.push(level.join('／'));
+    return own;
+  }
+  return merge(base,draft,latest,path);
+}
+
+async function sendCloud(data) {
+  let result=await api.workspace('save',{version:cloudVersion,data,expectedRole:cloudRole});
+  if(result.conflict&&cloudVersion>0) {
+    const current=await api.workspace('read');
+    if(current.role!==cloudRole) throw Object.assign(new Error('權限已變更，請重新登入。'),{status:403});
+    const conflicts=[];
+    const merged=mergeWorkspace(cloudBase,data,normalizeState(current.data),conflicts);
+    if(!conflicts.length) {
+      result=await api.workspace('save',{version:current.version,data:merged,expectedRole:cloudRole});
+      if(!result.conflict) renderCloudData(merged);
+    }
+  }
+  if(result.conflict) {
+    $('saveCollision').hidden=false;
+    cloudMessage('另一位同工剛儲存了有衝突的變更。你的變更仍保留在此頁。');
+    return;
+  }
+  cloudVersion=result.version;
+  cloudBase=structuredClone(d);
+  cloudDirty=false;
+  $('saveCollision').hidden=true;
+  $('cloudSave').disabled=true;
+  cloudMessage('已儲存到雲端 · '+new Date(result.updatedAt).toLocaleTimeString('zh-TW'));
+}
+
+function downloadCloudDraft() {
+  const file=new Blob([JSON.stringify({version:cloudVersion,data:d},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(file);
+  const anchor=document.createElement('a');
+  anchor.href=url;
+  anchor.download='福德同工-雲端草稿.json';
+  anchor.click();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+function updatePublicSummary(task) {
+  const value=prompt('填寫可以給持有連結者看的摘要。留空並儲存可取消公開。',task.publicSummary||'');
+  if(value===null) return;
+  if(value.trim().length>240){alert('公開摘要請控制在 240 字以內。');return;}
+  task.publicSummary=value.trim();
+  saveState();
+  renderMeetings();
+}
+
+function startCloud() {
+  if(!cloudMode) {
+    $('accessPanel').hidden=false;
+    $('refreshAccess').hidden=true;
+    if(api?.hasConfig) {accessMessage('雲端設定格式不正確，請管理員檢查設定檔。');return;}
+    $('accessTitle').textContent='雲端尚未設定';
+    accessMessage('設定 Supabase 後即可開放申請，現有資料仍可在此裝置使用。');
+    $('authForm').hidden=true;
+    $('workArea').hidden=false;
+    $('cloudTools').hidden=true;
+    paintWorkspace();
+    return;
+  }
+  $('accessPanel').hidden=false;
+  $('requestedRole').innerHTML=accessOptions('member');
+  if (location.hash.includes('access_token=')||location.hash.includes('error=')) {
+    const parameters=new URLSearchParams(location.hash.slice(1));
+    const message=parameters.has('error')?'驗證連結已失效或無法驗證，請確認信件後再試。':'如果 Email 已驗證，請登入後送出申請。';
+    history.replaceState(null,'',location.pathname+location.search);
+    accessMessage(message);
+  }
+  const authForm=$('authForm');
+  authForm.onsubmit=async event=>{
+    event.preventDefault();
+    if (accessLoading) return;
+    const email=$('accountEmail').value.trim();
+    const password=$('accountPassword').value;
+    const signup=event.submitter?.id==='register';
+    accessLoading=true;
+    $('login').disabled=$('register').disabled=true;
+    try {
+      if(signup) {
+        await api.signup(email,password);
+        accessMessage('請到信箱完成 Email 驗證，再回來登入與申請。');
+      } else await api.login(email,password);
+      $('accountPassword').value='';
+    } catch(error){accessMessage('登入或註冊失敗：'+error.message);}
+    finally {accessLoading=false;$('login').disabled=$('register').disabled=false;}
+    if(!signup&&api.hasSession()) await checkAccess();
+  };
+  $('accessRequest').onsubmit=async event=>{
+    event.preventDefault();
+    if (accessLoading) return;
+    accessLoading=true;
+    try {
+      await api.workspace('apply',{name:$('applicantName').value.trim(),role:$('requestedRole').value});
+      $('accessRequest').hidden=true;
+      accessMessage('已送出，等待管理員審核。');
+    } catch(error){accessMessage(error.message);}
+    finally{accessLoading=false;}
+  };
+  $('logout').onclick=async()=>{
+    if(accessLoading||cloudBusy) return;
+    if(cloudDirty&&!confirm('尚有未儲存的變更，登出前將下載草稿。繼續登出？'))return;
+    lockWorkspace();
+    try {await api.logout();}catch{}
+    await checkAccess();
+  };
+  $('refreshAccess').onclick=checkAccess;
+  $('refreshQueue').onclick=()=>cloudAction(loadQueue);
+  $('cloudSave').onclick=()=>cloudAction(async()=>{
+    if(cloudDirty) await sendCloud(d);
+  });
+  $('cloudReload').onclick=()=>{
+    if(cloudDirty&&!confirm('載入最新版前將下載目前的變更。繼續？'))return;
+    if(cloudDirty) downloadCloudDraft();
+    return cloudAction(loadCloud);
+  };
+  $('cloudBackup').onclick=downloadCloudDraft;
+  $('importFirst').onclick=()=>cloudAction(async()=>{
+    const local=readLocal();
+    if (!confirm(local?'將這台裝置的既有資料匯入全教會的共用空間？':'此裝置沒有既有資料，確定以空白範本初始化？'))return;
+    const original=d;
+    d=normalizeState(local??structuredClone(seed));
+    installDutyTemplates();
+    const data=d;
+    d=original;
+    await sendCloud(data);
+    if(cloudVersion>0) await loadCloud();
+  });
+  $('rotateProgress').onclick=()=>{
+    if(!confirm('更換查閱連結後，已分享的連結會失效。繼續？'))return;
+    return cloudAction(async()=>setShareLink((await api.workspace('rotate')).shareKey));
+  };
+  $('copyProgress').onclick=async()=>{
+    const input=$('progressLink');
+    if(!input.value) return;
+    try {await navigator.clipboard.writeText(input.value);cloudMessage('已複製查閱連結');}
+    catch{input.select();}
+  };
+  window.addEventListener('beforeunload',event=>{
+    if(!cloudDirty) return;
+    event.preventDefault();
+    event.returnValue='';
+  });
+  if(api.hasSession()) checkAccess();
+  else $('authForm').hidden=false;
+  setInterval(()=>{if(api.hasSession()&&!document.hidden)checkAccess();},30000);
+}
+
+installDutyTemplates();
+startCloud();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
