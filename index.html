@@ -20,15 +20,124 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
 .time-row{display:grid;grid-template-columns:5em minmax(0,1fr);gap:8px;align-items:center;margin-bottom:5px}
 .time-row textarea{min-height:38px}.meeting-table td{white-space:pre-wrap}.bulletin-page{min-width:690px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#preview{overflow:auto}
 @media print{.bulletin-page{min-width:0}.paper-preview,#preview{overflow:visible}.bulletin-page{height:auto;min-height:183mm;overflow:visible}}
-</style><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>第一版・資料保存在此裝置</span></header><main class="wrap"><nav class="tabs"><button class="tab active" data-v="schedule">主日輪值</button><button class="tab" data-v="bulletin">週報編輯</button><button class="tab" data-v="people">人員與崗位</button><button class="tab" data-v="meetings">執事會追蹤</button></nav>
+#serviceSummary {margin-top:14px}
+#serviceSummary summary {cursor:pointer;font-weight:700;color:var(--n)}
+#serviceSummary table {min-width:480px;font-size:15px}
+#serviceSummary td:nth-child(2),#serviceSummary td:nth-child(3) {font-variant-numeric:tabular-nums}
+#departmentCards {display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:12px 0}
+#departmentCards label {display:grid;gap:5px}
+.minute-row {display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.minute-row label {display:grid;gap:4px;align-content:start}
+.minute-row textarea {min-height:65px}
+#minuteStatus {margin:8px 0}
+.btn:disabled {opacity:.5;cursor:default}
+#meetingList p {overflow-wrap:anywhere}
+@media(max-width:750px){.minute-row {grid-template-columns:1fr 1fr}.minute-row label:first-child {grid-column:1/-1}}
+#preview .bulletin-page {
+  box-sizing:border-box; width:285mm; min-width:285mm; max-width:285mm;
+  height:197mm; min-height:197mm; aspect-ratio:auto; padding:0;
+  grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:minmax(0,1fr);
+  gap:10mm; background:white; color:#213d65; border:0;
+}
+#preview .bulletin-page > div {
+  box-sizing:border-box; min-width:0; min-height:0;
+  padding:3mm 2mm; overflow-wrap:anywhere;
+}
+#preview .page-two-left {border:0}
+#preview .sermon-label,#preview .sermon-meta,#preview .bulletin-text,
+#preview .sermon-notes,#preview .verse-box,#preview .practice-box {font-size:12.5pt;line-height:1.42}
+#preview .sermon-notes {min-height:19mm;padding:4mm 0;flex:0 1 auto}
+#preview .verse-box,#preview .practice-box {padding:2mm 0}
+#preview .page-one-right h2,#preview .page-two-right h1 {font-size:18pt}
+#preview .page-one-right h3,#preview .meeting-title {font-size:13pt;margin:3mm 0 1mm}
+#preview .service-grid {gap:0 3mm}
+#preview .service-item {min-width:0;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);font-size:11pt;line-height:1.2;padding:1mm .3mm}
+#preview .service-title,#preview .worship-title {font-size:15pt}
+#preview .meeting-table {font-size:10.5pt}
+#preview .meeting-table th,#preview .meeting-table td {padding:.7mm 1mm;line-height:1.25}
+#preview .meeting-table th {width:17mm}
+#preview .church-footer {font-size:9.5pt;line-height:1.3;padding-top:2mm}
+#preview .church-photo {height:45mm;max-height:45mm}
+#preview .church-motto {font-size:17pt;margin-bottom:3mm}
+#preview .program-list {padding:0 2mm}
+#preview .program-row {font-size:11.5pt;line-height:1.25;padding:1.25mm 0}
+@media screen {
+  #preview .bulletin-page {outline:1px solid var(--line);overflow:hidden}
+}
+@media print {
+  @page {size:A4 landscape;margin:6mm}
+  html,body {width:auto;margin:0;padding:0}
+  #preview {overflow:visible;padding:0}
+  #preview .bulletin-page {margin:0;break-inside:avoid;break-after:page;page-break-after:always;overflow:hidden}
+  #preview .bulletin-page:last-child {break-after:auto;page-break-after:auto}
+}
+</style><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v6・資料保存在此裝置</span></header><main class="wrap"><nav class="tabs"><button class="tab active" data-v="schedule">主日輪值</button><button class="tab" data-v="bulletin">週報編輯</button><button class="tab" data-v="people">人員與崗位</button><button class="tab" data-v="meetings">執事會追蹤</button></nav>
 <section id="schedule" class="view"><div class="grid"><div><article class="card"><div class="row spread"><div><h2>主日服事輪值</h2><div class="muted">草稿按各崗位累計次數平均輪替，可逐格調整。</div></div><input id="month" class="input" type="month" value="2026-12"></div><p class="muted">選擇月份後按「一鍵排定本月」；每個崗位會依資格和服事次數輪替。</p><div class="leave-box"><b>請假／代班</b><div class="leave-controls"><input id="leaveDate" class="input" type="date"><select id="leavePerson" class="input"></select><input id="leaveReason" class="input" placeholder="請假原因（可不填）"><button id="replaceLeave" class="btn">登記並找代班</button></div><small>登記後只調整該日受影響的崗位。</small></div><div class="row" style="margin:14px 0"><button id="generate" class="btn">一鍵排定本月</button><button id="addSunday" class="btn">＋新增主日</button><button id="csv" class="btn">匯出 Excel 相容檔</button></div><p id="stats" class="muted"></p><div class="tablebox"><table id="table"></table></div></article><div class="note">請假或特殊主日可直接改名單。已發布後的臨時異動，也請在此更新再列印週報。</div></div></div></section>
-<section id="bulletin" class="view hidden"><div class="grid"><article class="card editor"><div class="row spread"><div><h2>本週週報</h2><div class="muted">內容會自動儲存在這台裝置的瀏覽器。</div></div><div class="row"><input id="bdate" class="input" type="date"><button id="print" class="btn gold">列印／存成 PDF</button></div></div><div class="field"><label>證道主題</label><input id="title" class="input" placeholder="證道主題"></div><div class="field"><label>證道經文</label><input id="scripture" class="input" placeholder="經文範圍"></div><div class="field"><label>證道筆記／大綱</label><textarea id="notes"></textarea></div><div class="field"><label>金句</label><textarea id="verse"></textarea></div><div class="field"><label>信仰實踐</label><textarea id="practice"></textarea></div><div class="field"><label>消息公告（一行一則）</label><textarea id="announcements"></textarea></div><div class="field"><label>代禱事項（一行一則）</label><textarea id="prayers"></textarea></div><div class="field"><label>聚會時間表（同一天可輸入多場聚會）</label><div id="timesEditor"></div><textarea hidden id="times">星期日　08:30 禱告會　10:00 主日崇拜\n星期一　07:00 讚美操\n星期二　07:00 讚美操　08:00 彩虹生命教育　19:00 真愛小組\n星期三　07:00 讚美操　19:00 禱告會\n星期四　07:00 讚美操　09:00 好朋友的家－社區關懷據點\n星期五　07:00 讚美操　19:30 懷恩小組\n星期六　07:00 讚美操　09:30 福德快樂兒童營　12:00 標竿小組　19:30 信提小組</textarea></div></article><article class="card"><h2 class="noprint">列印預覽</h2><div id="preview" class="paper"></div></article></div></section>
-<section id="people" class="view hidden"><div class="grid"><div><article class="card"><div class="row spread"><h2>服事人員</h2><div class="row"><button id="restoreRoster" class="btn secondary">載入原輪值表名單</button><button id="newPerson" class="btn">＋新增人員</button></div></div><div class="muted">姓名、小組、RPG 分組、生日（MM-DD）和可服事崗位都能在這裡維護。生日填好後會自動出現在當月週報。</div><button id="editGroups" class="btn">設定小組選項</button><div id="peopleList"></div></article><article class="card"><div class="row spread"><h2>服事崗位</h2><button id="newRole" class="btn">＋新增崗位</button></div><div id="roleList"></div></article></div><aside class="card side"><h2>年度服事紀錄</h2><p class="muted">匯出 CSV，Excel 可直接開啟，每列列出日期、崗位與服事者。</p><button id="allCsv" class="btn">匯出全部紀錄</button></aside></div></section><section id="meetings" class="view hidden"><div class="grid"><div><article class="card"><h2>新增執事會紀錄</h2><div class="meeting-form"><label>會議日期<input class="input" id="meetingDate" type="date"></label><label>會議主題<input class="input" id="meetingTitle" placeholder="例如：2027 年度服事安排"></label><label class="full">會議摘要／決議<textarea id="meetingNotes" placeholder="記錄討論重點與決議"></textarea></label><button class="btn" id="saveMeeting">儲存會議紀錄</button></div></article><article class="card"><div class="row spread"><h2>新增追蹤事項</h2><select id="taskFilter" class="input"><option value="open">未完成</option><option value="all">全部事項</option><option value="done">已完成</option></select></div><div class="meeting-form"><label>事項內容<input class="input" id="taskTitle" placeholder="要完成的工作"></label><label>來源會議<select class="input" id="taskMeeting"></select></label><label>負責部門<select class="input" id="taskDept"><option>崇拜部</option><option>財務</option><option>總務</option><option>行政</option><option>傳道</option><option>幹事</option></select></label><label>負責同工<input class="input" id="taskOwner" placeholder="姓名"></label><label>完成期限<input class="input" id="taskDue" type="date"></label><button class="btn" id="addTask">加入追蹤</button></div><div id="taskList"></div></article></div><aside><article class="card"><div class="row spread"><h2>部門職掌</h2><button class="btn sm" id="newDuty">＋新增</button></div><div class="muted">記下固定要持續執行的工作，並標註決議來源。</div><div id="dutyList"></div></article><article class="card"><h2>最近會議</h2><div id="meetingList"></div></article></aside></div></section><div class="footer">福德浸信會　同心・同道　｜　(07) 723-0323　高雄市前鎮區瑞信街 25 號</div></main>
+<section id="bulletin" class="view hidden"><div class="grid"><article class="card editor"><div class="row spread"><div><h2>本週週報</h2><div class="muted">內容會自動儲存在這台裝置的瀏覽器。</div>
+<div class="muted">A4 橫式、實際大小（100%）、雙面短邊翻轉，中間對折成四面 A5。</div><div id="printStatus" role="status"></div></div><div class="row"><input id="bdate" class="input" type="date"><button id="print" class="btn gold">列印／存成 PDF</button></div></div><div class="field"><label>證道主題</label><input id="title" class="input" placeholder="證道主題"></div><div class="field"><label>證道經文</label><input id="scripture" class="input" placeholder="經文範圍"></div><div class="field"><label>證道筆記／大綱</label><textarea id="notes"></textarea></div><div class="field"><label>金句</label><textarea id="verse"></textarea></div><div class="field"><label>信仰實踐</label><textarea id="practice"></textarea></div><div class="field"><label>消息公告（一行一則）</label><textarea id="announcements"></textarea></div><div class="field"><label>代禱事項（一行一則）</label><textarea id="prayers"></textarea></div><div class="field"><label>聚會時間表（同一天可輸入多場聚會）</label><div id="timesEditor"></div><textarea hidden id="times">星期日　08:30 禱告會　10:00 主日崇拜\n星期一　07:00 讚美操\n星期二　07:00 讚美操　08:00 彩虹生命教育　19:00 真愛小組\n星期三　07:00 讚美操　19:00 禱告會\n星期四　07:00 讚美操　09:00 好朋友的家－社區關懷據點\n星期五　07:00 讚美操　19:30 懷恩小組\n星期六　07:00 讚美操　09:30 福德快樂兒童營　12:00 標竿小組　19:30 信提小組</textarea></div></article><article class="card"><h2 class="noprint">列印預覽</h2><div id="preview" class="paper"></div></article></div></section>
+<section id="people" class="view hidden"><div class="grid"><div><article class="card"><div class="row spread"><h2>服事人員</h2><div class="row"><button id="restoreRoster" class="btn secondary">載入原輪值表名單</button><button id="newPerson" class="btn">＋新增人員</button></div></div><div class="muted">姓名、小組、RPG 分組、生日（MM-DD）和可服事崗位都能在這裡維護。生日填好後會自動出現在當月週報。</div><button id="editGroups" class="btn">設定小組選項</button><details id="serviceSummary" open>
+<summary><span id="serviceCountMonth"></span>服事統計</summary>
+<p class="muted">月份跟隨主日輪值頁。同一天兼兩個崗位，計為 1 天、2 人次。包含已排定的班表。</p>
+<div class="tablebox"><table><thead><tr><th>同工</th><th>服事天數</th><th>崗位人次</th><th>崗位明細</th></tr></thead><tbody id="serviceCounts"></tbody></table></div>
+</details><div id="peopleList"></div></article><article class="card"><div class="row spread"><h2>服事崗位</h2><button id="newRole" class="btn">＋新增崗位</button></div><div id="roleList"></div></article></div><aside class="card side"><h2>年度服事紀錄</h2><p class="muted">匯出 CSV，Excel 可直接開啟，每列列出日期、崗位與服事者。</p><button id="allCsv" class="btn">匯出全部紀錄</button></aside></div></section><section id="meetings" class="view hidden"><div class="grid"><div><article class="card"><h2>新增執事會紀錄</h2><div class="meeting-form"><label>會議日期<input class="input" id="meetingDate" type="date"></label><label>會議主題<input class="input" id="meetingTitle" placeholder="例如：2027 年度服事安排"></label><label class="full">會議摘要／決議<textarea id="meetingNotes" placeholder="記錄討論重點與決議"></textarea></label><button class="btn" id="saveMeeting">儲存會議紀錄</button></div></article>
+<article class="card"><h2>匯入舊會議紀錄</h2>
+<p class="muted">選擇有文字的 PDF、TXT，或直接貼上文字。分類依部門和交辦用語建議，檔案會在此裝置處理。</p>
+<label class="field">會議檔案<input id="minuteFile" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain"></label>
+<label class="field">會議原文<textarea id="minuteText" rows="5"></textarea></label>
+<div class="row"><button class="btn" id="classifyMinutes">產生分類草稿</button><button class="btn gold" id="applyMinutes" disabled>確認匯入</button></div>
+<p id="minuteStatus" class="muted" role="status"></p><div id="minuteDraft"></div></article><article class="card"><div class="row spread"><h2>新增追蹤事項</h2><select id="taskFilter" class="input"><option value="open">未完成</option><option value="all">全部事項</option><option value="done">已完成</option></select></div><div class="meeting-form"><label>事項內容<input class="input" id="taskTitle" placeholder="要完成的工作"></label><label>來源會議<select class="input" id="taskMeeting"></select></label><label>負責部門<select class="input" id="taskDept"><option>崇拜部</option><option>財務</option><option>總務</option><option>行政</option><option>傳道</option><option>幹事</option></select></label><label>負責同工<input class="input" id="taskOwner" placeholder="姓名"></label><label>完成期限<input class="input" id="taskDue" type="date"></label><button class="btn" id="addTask">加入追蹤</button></div><div id="taskList"></div></article></div><aside><article class="card"><div class="row spread"><h2>部門職掌</h2><button class="btn sm" id="newDuty">＋新增</button></div><div class="muted">記下固定要持續執行的工作，並標註決議來源。</div><div id="departmentCards"></div><div id="dutyList"></div></article><article class="card"><h2>最近會議</h2><div id="meetingList"></div></article></aside></div></section><div class="footer">福德浸信會　同心・同道　｜　(07) 723-0323　高雄市前鎮區瑞信街 25 號</div></main>
 <script>
-const seed={people:["冠廷", "人弘", "永蓉", "怡婷", "賜騰", "彩玲", "素真", "淑婷", "俊皓", "官伯", "裕芳", "怡潔", "珉瑋", "子翼", "惠婷", "育威", "鈺傑傳道", "予正", "美玲", "土金", "昆霖", "永昌", "永福", "子芹", "心慈", "慈恩", "育會", "泰億", "郁庭", "淑貞", "美娟", "虹伶"].map((name,i)=>({id:'p'+i,name,active:true,roles:[],birthday:'',group:'',rpg:''})),roles:[['禱告會',1],['招待（內）',1],['招待（外）',1],['主領',1],['配唱',2],['司琴',1],['司鼓',1],['音控',1],['兒童敬拜',2],['證道',1],['主日學',2],['奉獻禱告',1]].map((x,i)=>({id:'r'+i,name:x[0],count:x[1],active:true})),weeks:{},bulletins:{}};let d;try{d=JSON.parse(localStorage.getItem('fude-v1'))||seed}catch{d=seed}d.groups??=['懷恩小組','真愛小組','提摩太小組','信心小組','標竿小組','螺絲小組'];d.meetings??=[];d.tasks??=[];d.duties??=[];d.absences??=[];d.people.forEach(p=>{p.roles??=[];p.birthday??=""});const $=x=>document.getElementById(x),save=()=>localStorage.setItem('fude-v1',JSON.stringify(d)),activeR=()=>d.roles.filter(x=>x.active),activeP=()=>d.people.filter(x=>x.active),dates=m=>{let [y,mo]=m.split('-').map(Number),x=new Date(y,mo-1,1),a=[];while(x.getMonth()===mo-1){if(x.getDay()===0)a.push(new Date(x));x.setDate(x.getDate()+1)}return a},key=x=>[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==b.dataset.v));if(b.dataset.v==='bulletin')preview()});
-function schedule(){let ds=dates($('month').value),rs=activeR();$('stats').innerHTML=`<b style="font-size:25px;color:#183b56">${ds.length}</b> 個主日　·　<b style="font-size:25px;color:#183b56">${rs.length}</b> 個啟用崗位`;let h='<thead><tr><th>日期</th>'+rs.map(r=>`<th>${r.name}</th>`).join('')+'</tr></thead><tbody>';ds.forEach(x=>{let k=key(x),w=d.weeks[k]||{};h+=`<tr><td>${x.getMonth()+1}/${x.getDate()}</td>`+rs.map(r=>{let arr=w[r.id]||[];return `<td>${Array.from({length:r.count},(_,i)=>{let selected=arr[i]||'';return `<select data-day="${k}" data-r="${r.id}" data-slot="${i}"><option value="">未安排</option>${activeP().filter(p=>!p.roles.length||p.roles.includes(r.id)).map(p=>`<option value="${esc(p.name)}" ${selected===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`}).join('')}</td>`}).join('')+'</tr>'});$('table').innerHTML=h+'</tbody>';document.querySelectorAll('#table select').forEach(sel=>sel.onchange=()=>{let arr=d.weeks[sel.dataset.day]?.[sel.dataset.r]||[];arr[+sel.dataset.slot]=sel.value;d.weeks[sel.dataset.day]??={};d.weeks[sel.dataset.day][sel.dataset.r]=arr.filter(Boolean);save();preview()});$('leaveDate').value||=key(ds[0]||new Date());$('leavePerson').innerHTML='<option value="">選擇請假同工</option>'+activeP().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}
-$('month').onchange=schedule;$('generate').onclick=()=>{let ds=dates($('month').value);let keys=ds.map(key);if(keys.some(k=>Object.values(d.weeks[k]||{}).some(v=>v.length))&&!confirm('本月已有安排，重新排定會覆蓋本月班表。要繼續嗎？'))return;let rs=activeR(),t={};Object.entries(d.weeks).filter(([k])=>!keys.includes(k)).forEach(([k,w])=>Object.entries(w).forEach(([r,names])=>names.forEach(n=>t[r+'|'+n]=(t[r+'|'+n]||0)+1)));ds.forEach(day=>{let k=key(day),used=new Set();d.weeks[k]={};rs.forEach(r=>{let pool=activeP().filter(p=>!p.roles.length||p.roles.includes(r.id)).sort((a,b)=>(t[r.id+'|'+a.name]||0)-(t[r.id+'|'+b.name]||0));let assigned=[];for(let i=0;i<r.count;i++){let pos=pool.findIndex(p=>!used.has(p.id));if(pos<0)pos=0;let person=pool.splice(pos,1)[0];if(person){assigned.push(person.name);used.add(person.id);t[r.id+'|'+person.name]=(t[r.id+'|'+person.name]||0)+1}}if(assigned.length)d.weeks[k][r.id]=assigned})});save();schedule()};$('replaceLeave').onclick=()=>{let date=$('leaveDate').value,pid=$('leavePerson').value;if(!date||!pid){alert('請選擇日期和請假同工');return}let person=d.people.find(p=>p.id===pid),week=d.weeks[date]||{},used=new Set();Object.values(week).flat().forEach(n=>{if(n!==person.name){let found=d.people.find(p=>p.name===n);if(found)used.add(found.id)}});let changed=[];activeR().forEach(r=>{let arr=week[r.id]||[],idx=arr.indexOf(person.name);if(idx<0)return;let pool=activeP().filter(p=>p.id!==pid&&(!p.roles.length||p.roles.includes(r.id))&&!used.has(p.id)).sort((a,b)=>assignmentCount(r.id,a.name)-assignmentCount(r.id,b.name));let sub=pool[0];if(sub){arr[idx]=sub.name;used.add(sub.id);changed.push(`${r.name}→${sub.name}`)}else{arr.splice(idx,1);changed.push(`${r.name}待補人`)}week[r.id]=arr});d.weeks[date]=week;d.absences.push({date,person:person.name,reason:$('leaveReason').value.trim(),changes:changed});save();$('leavePerson').value='';$('leaveReason').value='';schedule();alert(changed.length?`已登記請假，代班調整：${changed.join('、')}`:'已登記請假，該日尚未安排此同工')};function assignmentCount(roleId,name){return Object.values(d.weeks).reduce((sum,w)=>sum+(w[roleId]||[]).filter(n=>n===name).length,0)}
+const seed={people:["冠廷", "人弘", "永蓉", "怡婷", "賜騰", "彩玲", "素真", "淑婷", "俊皓", "官伯", "裕芳", "怡潔", "珉瑋", "子翼", "惠婷", "育威", "鈺傑傳道", "予正", "美玲", "土金", "昆霖", "永昌", "永福", "子芹", "心慈", "慈恩", "育會", "泰億", "郁庭", "淑貞", "美娟", "虹伶"].map((name,i)=>({id:'p'+i,name,active:true,roles:[],birthday:'',group:'',rpg:''})),roles:[['禱告會',1],['招待（內）',1],['招待（外）',1],['主領',1],['配唱',2],['司琴',1],['司鼓',1],['音控',1],['兒童敬拜',2],['證道',1],['主日學',2],['奉獻禱告',1]].map((x,i)=>({id:'r'+i,name:x[0],count:x[1],active:true})),weeks:{},bulletins:{}};let d;try{d=JSON.parse(localStorage.getItem('fude-v1'))||seed}catch{d=seed}d.groups??=['懷恩小組','真愛小組','提摩太小組','信心小組','標竿小組','螺絲小組'];d.meetings??=[];d.tasks??=[];d.duties??=[];d.absences??=[];d.people.forEach(p=>{p.roles??=[];p.birthday??=""});const $=x=>document.getElementById(x),save=()=>localStorage.setItem('fude-v1',JSON.stringify(d)),activeR=()=>d.roles.filter(x=>x.active),activeP=()=>d.people.filter(x=>x.active),dates=m=>{if(!m)return [];let [y,mo]=m.split('-').map(Number),x=new Date(y,mo-1,1),a=[];while(x.getMonth()===mo-1){if(x.getDay()===0)a.push(new Date(x));x.setDate(x.getDate()+1)}return a},key=x=>[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==b.dataset.v));if(b.dataset.v==='bulletin')preview();if(b.dataset.v==='people')showServiceCounts()});
+function schedule(){let ds=dates($('month').value),rs=activeR();$('stats').innerHTML=`<b style="font-size:25px;color:#183b56">${ds.length}</b> 個主日　·　<b style="font-size:25px;color:#183b56">${rs.length}</b> 個啟用崗位`;let h='<thead><tr><th>日期</th>'+rs.map(r=>`<th>${r.name}</th>`).join('')+'</tr></thead><tbody>';ds.forEach(x=>{let k=key(x),w=d.weeks[k]||{};h+=`<tr><td>${x.getMonth()+1}/${x.getDate()}</td>`+rs.map(r=>{let arr=w[r.id]||[];return `<td>${Array.from({length:r.count},(_,i)=>{let selected=arr[i]||'';return `<select data-day="${k}" data-r="${r.id}" data-slot="${i}"><option value="">未安排</option>${activeP().filter(p=>!p.roles.length||p.roles.includes(r.id)).map(p=>`<option value="${esc(p.name)}" ${selected===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`}).join('')}</td>`}).join('')+'</tr>'});$('table').innerHTML=h+'</tbody>';document.querySelectorAll('#table select').forEach(sel=>sel.onchange=()=>{let arr=d.weeks[sel.dataset.day]?.[sel.dataset.r]||[];arr[+sel.dataset.slot]=sel.value;d.weeks[sel.dataset.day]??={};d.weeks[sel.dataset.day][sel.dataset.r]=arr.filter(Boolean);save();preview();showServiceCounts()});$('leaveDate').value||=key(ds[0]||new Date());$('leavePerson').innerHTML='<option value="">選擇請假同工</option>'+activeP().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}
+$('month').onchange=()=>{schedule();showServiceCounts()};$('generate').onclick=()=>{
+  if (!$('month').value) {alert('請先選擇月份。');return;}
+  const selectedDates=dates($('month').value).map(key);
+  if (selectedDates.some(date=>Object.values(d.weeks[date]||{}).some(names=>names.some(Boolean))) &&
+      !confirm('本月已有安排，重新排定會覆蓋這些主日的班表。要繼續嗎？')) return;
+  const roleHistory=new Map();
+  const monthly=new Map();
+  const historical=new Map();
+  for (const [date,assignments] of Object.entries(d.weeks)) {
+    if (selectedDates.includes(date)) continue;
+    for (const [role,names] of Object.entries(assignments)) {
+      for (const name of names.filter(Boolean)) {
+        const roleKey=role+'|'+name;
+        roleHistory.set(roleKey,(roleHistory.get(roleKey)||0)+1);
+        historical.set(name,(historical.get(name)||0)+1);
+        if(date.startsWith($('month').value+'-')) monthly.set(name,(monthly.get(name)||0)+1);
+      }
+    }
+  }
+  const roles=activeR();
+  for (const date of selectedDates) {
+    const absent=new Set(d.absences.filter(leave=>leave.date===date).map(leave=>leave.person));
+    const used=new Set();
+    d.weeks[date]={};
+    for (const role of roles) {
+      const pool=activeP().filter(person=>!absent.has(person.name)&&(!person.roles.length||person.roles.includes(role.id)));
+      const assigned=[];
+      for (let slot=0;slot<role.count;slot++) {
+        pool.sort((a,b)=>Number(used.has(a.id))-Number(used.has(b.id))||
+          (monthly.get(a.name)||0)-(monthly.get(b.name)||0)||
+          (roleHistory.get(role.id+'|'+a.name)||0)-(roleHistory.get(role.id+'|'+b.name)||0)||
+          (historical.get(a.name)||0)-(historical.get(b.name)||0));
+        const person=pool.shift();
+        if(!person) break;
+        assigned.push(person.name);
+        used.add(person.id);
+        monthly.set(person.name,(monthly.get(person.name)||0)+1);
+        const roleKey=role.id+'|'+person.name;
+        roleHistory.set(roleKey,(roleHistory.get(roleKey)||0)+1);
+      }
+      if(assigned.length) d.weeks[date][role.id]=assigned;
+    }
+  }
+  save();
+  schedule();
+  showServiceCounts();
+};
+$('replaceLeave').onclick=()=>{let date=$('leaveDate').value,pid=$('leavePerson').value;if(!date||!pid){alert('請選擇日期和請假同工');return}let person=d.people.find(p=>p.id===pid),week=d.weeks[date]||{},used=new Set();Object.values(week).flat().forEach(n=>{if(n!==person.name){let found=d.people.find(p=>p.name===n);if(found)used.add(found.id)}});let changed=[];activeR().forEach(r=>{let arr=week[r.id]||[],idx=arr.indexOf(person.name);if(idx<0)return;let pool=activeP().filter(p=>p.id!==pid&&(!p.roles.length||p.roles.includes(r.id))&&!used.has(p.id)&&!d.absences.some(leave=>leave.date===date&&leave.person===p.name)).sort((a,b)=>assignmentCount(r.id,a.name)-assignmentCount(r.id,b.name));let sub=pool[0];if(sub){arr[idx]=sub.name;used.add(sub.id);changed.push(`${r.name}→${sub.name}`)}else{arr.splice(idx,1);changed.push(`${r.name}待補人`)}week[r.id]=arr});d.weeks[date]=week;d.absences.push({date,person:person.name,reason:$('leaveReason').value.trim(),changes:changed});save();$('leavePerson').value='';$('leaveReason').value='';schedule();showServiceCounts();alert(changed.length?`已登記請假，代班調整：${changed.join('、')}`:'已登記請假，該日尚未安排此同工')};function assignmentCount(roleId,name){return Object.values(d.weeks).reduce((sum,w)=>sum+(w[roleId]||[]).filter(n=>n===name).length,0)}
 $('addSunday').onclick=()=>{let k=prompt('輸入日期 YYYY-MM-DD');if(k){d.weeks[k]??={};save();schedule()}};
 $('editGroups').onclick=()=>{
   const names=prompt('輸入小組名稱，以逗號分隔',(d.groups||[]).join('、'));
@@ -39,9 +148,11 @@ $('editGroups').onclick=()=>{
 };
 function peopleUI(){$('peopleList').innerHTML=d.people.map(p=>`<div class="person-card"><div class="person-main"><input class="input" data-p="${p.id}" value="${esc(p.name)}" aria-label="姓名"><select data-group="${p.id}" aria-label="小組"><option value="">未填小組</option>${[...new Set([...(d.groups||[]),p.group].filter(Boolean))].map(group=>`<option value="${esc(group)}" ${p.group===group?'selected':''}>${esc(group)}</option>`).join('')}</select><input class="input" data-rpg="${p.id}" value="${esc(p.rpg||'')}" placeholder="RPG 分組"><input class="input" data-birthday="${p.id}" value="${esc(p.birthday||'')}" placeholder="生日 MM-DD"><select data-a="${p.id}"><option value="1" ${p.active?'selected':''}>服事中</option><option value="0" ${!p.active?'selected':''}>暫停</option></select><button class="btn sm" data-del="${p.id}">刪除</button></div><div class="role-chips"><small>可服事崗位（全亮代表未限定）</small>${activeR().map(r=>`<button class="role-chip ${!p.roles.length||p.roles.includes(r.id)?'selected':''}" data-person-role="${p.id}" data-rid="${r.id}">${esc(r.name)}</button>`).join('')}</div></div>`).join('');$('roleList').innerHTML=d.roles.map(r=>`<div class="role"><input class="input" data-role="${r.id}" value="${esc(r.name)}"><input class="input" type="number" min="1" data-count="${r.id}" value="${r.count}"><button class="btn sm" data-toggle="${r.id}">${r.active?'使用中':'已停用'}</button></div>`).join('');document.querySelectorAll('[data-p]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.p).name=e.value.trim();save();schedule()});document.querySelectorAll('[data-birthday]').forEach(e=>e.onchange=()=>{let val=e.value.trim();if(val&&!/^\d{2}-\d{2}$/.test(val)){alert('生日請用月-日格式，例如 03-08');return}d.people.find(p=>p.id===e.dataset.birthday).birthday=val;save();preview()});document.querySelectorAll('[data-group]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.group).group=e.value.trim();save()});document.querySelectorAll('[data-rpg]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.rpg).rpg=e.value.trim();save()});document.querySelectorAll('[data-person-role]').forEach(e=>e.onclick=()=>{let p=d.people.find(p=>p.id===e.dataset.personRole),rid=e.dataset.rid;if(!p.roles.length)p.roles=[rid];else if(p.roles.includes(rid))p.roles=p.roles.filter(x=>x!==rid);else p.roles.push(rid);save();peopleUI();schedule()});document.querySelectorAll('[data-a]').forEach(e=>e.onchange=()=>{d.people.find(p=>p.id===e.dataset.a).active=e.value==='1';save();schedule()});document.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{d.people=d.people.filter(p=>p.id!==e.dataset.del);save();peopleUI();schedule()});document.querySelectorAll('[data-role]').forEach(e=>e.onchange=()=>{d.roles.find(r=>r.id===e.dataset.role).name=e.value;save();schedule()});document.querySelectorAll('[data-count]').forEach(e=>e.onchange=()=>{d.roles.find(r=>r.id===e.dataset.count).count=Math.max(1,+e.value);save();schedule()});document.querySelectorAll('[data-toggle]').forEach(e=>e.onclick=()=>{let r=d.roles.find(r=>r.id===e.dataset.toggle);r.active=!r.active;save();peopleUI();schedule()})}
 $('restoreRoster').onclick=()=>{if(!confirm('載入原輪值表中的服事人員姓名？現有生日、小組、RPG 分組資料會保留。'))return;let roster=["冠廷", "人弘", "永蓉", "怡婷", "賜騰", "彩玲", "素真", "淑婷", "俊皓", "官伯", "裕芳", "怡潔", "珉瑋", "子翼", "惠婷", "育威", "鈺傑傳道", "予正", "美玲", "土金", "昆霖", "永昌", "永福", "子芹", "心慈", "慈恩", "育會", "泰億", "郁庭", "淑貞", "美娟", "虹伶"];let old=d.people.slice();d.people=roster.map((name,i)=>{let p=old[i]||{};return {...p,id:p.id||'p'+i,name,active:p.active!==false,roles:p.roles||[],birthday:p.birthday||'',group:p.group||'',rpg:p.rpg||''}}).concat(old.slice(roster.length));Object.values(d.weeks).forEach(w=>Object.keys(w).forEach(r=>{w[r]=(w[r]||[]).map(n=>{let m=n.match(/^同工(\d+)$/);return m?roster[+m[1]-1]||n:n})}));save();peopleUI();schedule();preview()};$('newPerson').onclick=()=>{let n=prompt('服事人員姓名');if(n){d.people.push({id:'p'+Date.now(),name:n,active:true,roles:[],birthday:'',group:'',rpg:''});save();peopleUI();schedule()}};$('newRole').onclick=()=>{let n=prompt('服事崗位名稱');if(n){d.roles.push({id:'r'+Date.now(),name:n,count:1,active:true});save();peopleUI();schedule()}};
-function form(){return {date:$('bdate').value,title:$('title').value,scripture:$('scripture').value,notes:$('notes').value,verse:$('verse').value,practice:$('practice').value,announcements:$('announcements').value,prayers:$('prayers').value,times:$('times').value}}function preview(){let b=form(),w=d.weeks[b.date]||{},day=b.date?new Date(b.date+'T00:00:00'):new Date(),dateLabel=`${day.getFullYear()}/${String(day.getMonth()+1).padStart(2,'0')}/${String(day.getDate()).padStart(2,'0')}`,roleItems=activeR().map(r=>`<div class="service-item"><span>${r.name}</span><b>${(w[r.id]||[]).join('、')||'　'}</b></div>`).join(''),program=[['1. 宣召／詩歌敬拜','怡潔姐妹'],['2. 主禱文','全體'],['3. 主日學','予正、怡婷'],['4. 證道',`${b.title||''}　鈺傑傳道`],['經文',b.scripture||''],['5. 回應','全體'],['6. 奉獻','裕芳姐妹'],['7. 禱告','鈺傑傳道']].map(x=>`<div class="program-row"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');let birthdayText=d.people.filter(p=>p.active&&p.birthday&&p.birthday.startsWith(String(day.getMonth()+1).padStart(2,'0')+'-')).sort((a,b)=>a.birthday.localeCompare(b.birthday)).map(p=>p.birthday.slice(3)+'日 '+p.name).join('、'),nextWed=new Date(day);let addDays=(3-nextWed.getDay()+7)%7;if(addDays===0)addDays=7;nextWed.setDate(nextWed.getDate()+addDays);let autoNotes=`1. 本月壽星：${birthdayText||'（尚未登錄）'}\n\n2. 禱告會：${nextWed.getMonth()+1}/${nextWed.getDate()}（三）晚上 7 點\n\n`;const meetings=parseTimes(b.times);
+function form(){return {date:$('bdate').value,title:$('title').value,scripture:$('scripture').value,notes:$('notes').value,verse:$('verse').value,practice:$('practice').value,announcements:$('announcements').value,prayers:$('prayers').value,times:$('times').value}}function preview(){$('printStatus').textContent='';let b=form(),w=d.weeks[b.date]||{},day=b.date?new Date(b.date+'T00:00:00'):new Date(),dateLabel=`${day.getFullYear()}/${String(day.getMonth()+1).padStart(2,'0')}/${String(day.getDate()).padStart(2,'0')}`,roleItems=activeR().map(r=>`<div class="service-item"><span>${esc(r.name)}</span><b>${esc((w[r.id]||[]).join('、'))||'　'}</b></div>`).join(''),program=[['1. 宣召／詩歌敬拜','怡潔姐妹'],['2. 主禱文','全體'],['3. 主日學','予正、怡婷'],['4. 證道',`${b.title||''}　鈺傑傳道`],['經文',b.scripture||''],['5. 回應','全體'],['6. 奉獻','裕芳姐妹'],['7. 禱告','鈺傑傳道']].map(x=>`<div class="program-row"><b>${x[0]}</b><span>${esc(x[1])}</span></div>`).join('');let birthdayText=d.people.filter(p=>p.active&&p.birthday&&p.birthday.startsWith(String(day.getMonth()+1).padStart(2,'0')+'-')).sort((a,b)=>a.birthday.localeCompare(b.birthday)).map(p=>p.birthday.slice(3)+'日 '+p.name).join('、'),nextWed=new Date(day);let addDays=(3-nextWed.getDay()+7)%7;if(addDays===0)addDays=7;nextWed.setDate(nextWed.getDate()+addDays);let autoNotes=`1. 本月壽星：${birthdayText||'（尚未登錄）'}\n\n2. 禱告會：${nextWed.getMonth()+1}/${nextWed.getDate()}（三）晚上 7 點\n\n`;const meetings=parseTimes(b.times);
 const meetingHtml='<table class="meeting-table"><tbody>'+weekdays.map(day=>`<tr><th>${day}</th><td>${esc(meetings[day]||'—')}</td></tr>`).join('')+'</tbody></table>';
-$('preview').innerHTML=`<div class="bulletin-page page-one"><div class="page-one-left"><div class="sermon-label">證道筆記</div><div class="sermon-meta">主題：${b.title||''}<br>經文：${b.scripture||''}</div><div class="sermon-notes">${b.notes||''}</div><div class="verse-box"><b>金句：</b>${b.verse||''}</div><div class="practice-box"><b>信仰實踐：</b>${b.practice||''}</div></div><div class="page-one-right"><h2>【消息站】</h2><div class="bulletin-text">${esc(autoNotes)}<br><br>${esc(b.announcements)}</div><h3>代禱事項：</h3><div class="bulletin-text">${b.prayers||''}<br>請弟兄姐妹持續守望，願主藉著我們的禱告成就美事！</div></div></div><div class="bulletin-page page-two"><div class="page-two-left"><div class="service-title">${day.getMonth()+1}/${day.getDate()} 主日服事表</div><div class="service-grid">${roleItems}</div><h3 class="meeting-title">聚會時間表</h3><div class="meeting-text">${meetingHtml}</div><div class="church-footer">教會成立：2006 年 12 月 30 日　駐堂傳道：金鈺傑傳道<br>電話：(07)7230323　會址：高雄市前鎮區瑞信街 25 號<br>財團法人基督教福德浸信會　統一編號：85521749</div></div><div class="page-two-right"><img class="church-photo" src="bulletin-photo.jpg"><h1>福德浸信會週報</h1><div class="church-motto">同心 ✝ 同道</div><div class="worship-title">主日崇拜 <span>${dateLabel}</span></div><div class="program-list">${program}</div></div></div>`}const weekdays=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+$('preview').innerHTML=`<div class="bulletin-page page-one"><div class="page-one-left"><div class="sermon-label">證道筆記</div><div class="sermon-meta">主題：${esc(b.title)}<br>經文：${esc(b.scripture)}</div><div class="sermon-notes">${esc(b.notes)}</div><div class="verse-box"><b>金句：</b>${esc(b.verse)}</div><div class="practice-box"><b>信仰實踐：</b>${esc(b.practice)}</div></div><div class="page-one-right"><h2>【消息站】</h2><div class="bulletin-text">${esc(autoNotes)}<br><br>${esc(b.announcements)}</div><h3>代禱事項：</h3><div class="bulletin-text">${esc(b.prayers)}<br>請弟兄姐妹持續守望，願主藉著我們的禱告成就美事！</div></div></div><div class="bulletin-page page-two"><div class="page-two-left"><div class="service-title">${day.getMonth()+1}/${day.getDate()} 主日服事表</div><div class="service-grid">${roleItems}</div><h3 class="meeting-title">聚會時間表</h3><div class="meeting-text">${meetingHtml}</div><div class="church-footer">教會成立：2006 年 12 月 30 日　駐堂傳道：金鈺傑傳道<br>電話：(07)7230323　會址：高雄市前鎮區瑞信街 25 號<br>財團法人基督教福德浸信會　統一編號：85521749</div></div><div class="page-two-right"><img class="church-photo" src="bulletin-photo.jpg"><h1>福德浸信會週報</h1><div class="church-motto">同心 ✝ 同道</div><div class="worship-title">主日崇拜 <span>${dateLabel}</span></div><div class="program-list">${program}</div></div></div>`;
+  $('preview').prepend($('preview').querySelector('.page-two'));
+}const weekdays=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
 const defaultTimes=$('times').value;
 function parseTimes(value){
   const days={};
@@ -77,10 +188,243 @@ for(const field of ['title','scripture','notes','verse','practice','announcement
   $(field).oninput=saveBulletin;
 $('bdate').onchange=loadB;
 $('bdate').value=key(new Date());
-$('print').onclick=()=>{preview();window.print()};
+$('print').onclick=()=>{
+  preview();
+  const panels=[...$('preview').querySelectorAll('.bulletin-page > div')];
+  const overflow=panels.some(panel=>panel.scrollHeight>panel.clientHeight+2);
+  $('printStatus').textContent=overflow?'有一面超出 A5 版面，請先縮短週報內容。':'';
+  if(!overflow) window.print();
+};
 
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function renderMeetings(){let ms=d.meetings.slice().sort((a,b)=>b.date.localeCompare(a.date));$('taskMeeting').innerHTML='<option value="">未連結會議</option>'+ms.map(m=>`<option value="${m.id}">${m.date}｜${esc(m.title)}</option>`).join('');$('meetingList').innerHTML=ms.length?ms.map(m=>`<div class="meeting-entry"><b>${m.date}｜${esc(m.title)}</b><p>${esc(m.notes)}</p></div>`).join(''):'<p class="muted">尚無會議紀錄</p>';let f=$('taskFilter').value;let ts=d.tasks.filter(t=>f==='all'||(f==='done'?t.status==='已完成':t.status!=='已完成')).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));$('taskList').innerHTML=ts.length?ts.map(t=>`<div class="task-entry"><div class="task-main"><b>${esc(t.title)}</b><span class="task-tag">${esc(t.dept)}${t.owner?'・'+esc(t.owner):''}</span><small>期限 ${t.due||'未設定'}　｜　會議 ${esc(d.meetings.find(m=>m.id===t.meetingId)?.date||'未連結')}</small></div><select class="input task-status" data-task="${t.id}"><option ${t.status==='待處理'?'selected':''}>待處理</option><option ${t.status==='進行中'?'selected':''}>進行中</option><option ${t.status==='已完成'?'selected':''}>已完成</option></select><button class="btn sm" data-task-del="${t.id}">移除</button></div>`).join(''):'<p class="muted">目前沒有符合條件的追蹤事項</p>';document.querySelectorAll('[data-task]').forEach(e=>e.onchange=()=>{let t=d.tasks.find(x=>x.id===e.dataset.task);t.status=e.value;save();renderMeetings()});document.querySelectorAll('[data-task-del]').forEach(e=>e.onclick=()=>{d.tasks=d.tasks.filter(t=>t.id!==e.dataset.taskDel);save();renderMeetings()});$('dutyList').innerHTML=d.duties.length?d.duties.map((x,i)=>`<div class="duty-entry"><b>${esc(x.dept)}</b><p>${esc(x.text)}</p><small>來源：${esc(x.source||'尚未註記')}</small><button class="btn sm" data-duty-del="${i}">刪除</button></div>`).join(''):'<p class="muted">尚未建立職掌清單</p>';document.querySelectorAll('[data-duty-del]').forEach(e=>e.onclick=()=>{d.duties.splice(+e.dataset.dutyDel,1);save();renderMeetings()})}
-$('saveMeeting').onclick=()=>{let date=$('meetingDate').value,title=$('meetingTitle').value.trim();if(!date||!title){alert('請先填寫會議日期和主題');return}d.meetings.push({id:'m'+Date.now(),date,title,notes:$('meetingNotes').value.trim()});$('meetingTitle').value='';$('meetingNotes').value='';save();renderMeetings()};$('addTask').onclick=()=>{let title=$('taskTitle').value.trim();if(!title){alert('請填寫追蹤事項');return}d.tasks.push({id:'t'+Date.now(),title,meetingId:$('taskMeeting').value,dept:$('taskDept').value,owner:$('taskOwner').value.trim(),due:$('taskDue').value,status:'待處理'});$('taskTitle').value='';$('taskOwner').value='';$('taskDue').value='';save();renderMeetings()};$('taskFilter').onchange=renderMeetings;$('newDuty').onclick=()=>{let dept=prompt('職掌所屬部門');if(!dept)return;let text=prompt('固定職掌內容');if(!text)return;let source=prompt('來源會議日期或說明（可留空）')||'';d.duties.push({dept,text,source});save();renderMeetings()};
-function dl(){let rows=[['日期','服事崗位','服事人員']];Object.entries(d.weeks).sort().forEach(([date,w])=>Object.entries(w).forEach(([rid,ns])=>ns.forEach(n=>rows.push([date,d.roles.find(r=>r.id===rid)?.name||rid,n]))));let blob=new Blob(['\ufeff'+rows.map(a=>a.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='福德服事紀錄.csv';a.click()}$('csv').onclick=$('allCsv').onclick=dl;function init(){peopleUI();schedule();loadB();renderMeetings();save()}init();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+function renderMeetings(){let ms=d.meetings.slice().sort((a,b)=>b.date.localeCompare(a.date));$('taskMeeting').innerHTML='<option value="">未連結會議</option>'+ms.map(m=>`<option value="${m.id}">${m.date}｜${esc(m.title)}</option>`).join('');$('meetingList').innerHTML=ms.length?ms.map(m=>`<div class="meeting-entry"><b>${m.date}｜${esc(m.title)}</b>${m.sourceFile?'<small>來源檔：'+esc(m.sourceFile)+'</small>':''}<p>${esc(m.notes)}</p></div>`).join(''):'<p class="muted">尚無會議紀錄</p>';let f=$('taskFilter').value;let ts=d.tasks.filter(t=>f==='all'||(f==='done'?t.status==='已完成':t.status!=='已完成')).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));$('taskList').innerHTML=ts.length?ts.map(t=>`<div class="task-entry"><div class="task-main"><b>${esc(t.title)}</b><span class="task-tag">${esc(t.dept)}${t.owner?'・'+esc(t.owner):''}</span><small>期限 ${t.due||'未設定'}　｜　會議 ${esc(d.meetings.find(m=>m.id===t.meetingId)?.date||'未連結')}</small></div><select class="input task-status" data-task="${t.id}"><option ${t.status==='待處理'?'selected':''}>待處理</option><option ${t.status==='進行中'?'selected':''}>進行中</option><option ${t.status==='已完成'?'selected':''}>已完成</option></select><button class="btn sm" data-task-del="${t.id}">移除</button></div>`).join(''):'<p class="muted">目前沒有符合條件的追蹤事項</p>';document.querySelectorAll('[data-task]').forEach(e=>e.onchange=()=>{let t=d.tasks.find(x=>x.id===e.dataset.task);t.status=e.value;save();renderMeetings()});document.querySelectorAll('[data-task-del]').forEach(e=>e.onclick=()=>{d.tasks=d.tasks.filter(t=>t.id!==e.dataset.taskDel);save();renderMeetings()});$('dutyList').innerHTML=d.duties.length?d.duties.map((x,i)=>`<div class="duty-entry"><b>${esc(x.dept)}</b><p>${esc(x.text)}</p><small>來源：${esc(x.source||'尚未註記')}</small><button class="btn sm secondary" data-duty-edit="${i}">編輯</button> <button class="btn sm" data-duty-del="${i}">刪除</button></div>`).join(''):'<p class="muted">尚未建立職掌清單</p>';document.querySelectorAll('[data-duty-edit]').forEach(button=>button.onclick=()=>{
+  const item=d.duties[Number(button.dataset.dutyEdit)];
+  const text=prompt('編輯職掌',item.text);
+  if(text?.trim()){item.text=text.trim();save();renderMeetings()}
+});document.querySelectorAll('[data-duty-del]').forEach(e=>e.onclick=()=>{d.duties.splice(+e.dataset.dutyDel,1);save();renderMeetings()})}
+$('saveMeeting').onclick=()=>{let date=$('meetingDate').value,title=$('meetingTitle').value.trim();if(!date||!title){alert('請先填寫會議日期和主題');return}d.meetings.push({id:'m'+Date.now(),date,title,notes:$('meetingNotes').value.trim()});$('meetingTitle').value='';$('meetingNotes').value='';save();renderMeetings()};$('addTask').onclick=()=>{let title=$('taskTitle').value.trim();if(!title){alert('請填寫追蹤事項');return}d.tasks.push({id:'t'+Date.now(),title,meetingId:$('taskMeeting').value,dept:$('taskDept').value,owner:$('taskOwner').value.trim()||d.departmentOwners[$('taskDept').value]||'',due:$('taskDue').value,status:'待處理'});$('taskTitle').value='';$('taskOwner').value='';$('taskDue').value='';save();renderMeetings()};$('taskFilter').onchange=renderMeetings;$('newDuty').onclick=()=>{let dept=prompt('職掌所屬部門');if(!dept)return;let text=prompt('固定職掌內容');if(!text)return;let source=prompt('來源會議日期或說明（可留空）')||'';d.duties.push({dept,text,source});save();renderMeetings()};
+const departments = [
+  {name:'崇拜部', position:'崇拜部執事', duties:['統籌主日崇拜、敬拜團、音控及服事輪值，協調缺班與訓練。','規劃節期及特別聚會，與傳道和幹事確認流程與設備需求。'], keywords:/崇拜|敬拜|主日服事|司會|輪值|代班|詩歌|招待|音控|獻詩/},
+  {name:'財務', position:'財務執事', duties:['整理奉獻、收入支出與憑證，定期向執事會報告。','編列年度預算，追蹤經費核銷、預算執行及決議的支出。'], keywords:/財務|預算|核銷|憑證|經費|奉獻|帳務|會計|報帳|支出|帳目/},
+  {name:'總務', position:'總務執事', duties:['管理場地、設備、資產及安全，安排檢查及維護。','協調採購、修繕與場地借用，追蹤報價及驗收。'], keywords:/總務|設備|場地|修繕|維修|採購|資產|清潔|冷氣|消防|水電|報價|驗收/},
+  {name:'行政', position:'一般行政執事', duties:['與幹事協作，管理會議紀錄、公告、行事曆及行政文件。','追蹤跨部門決議，確認負責人、期限及下次回報事項。'], keywords:/行政|會議紀錄|公告|行事曆|文書|名冊|檔案|寄發|通知/}
+];
+const meetingDepartments = [...departments.map(dept=>dept.name), '傳道', '幹事'];
+d.departmentOwners ??= {};
+if (!d.hasDutyTemplates) {
+  for (const dept of departments) {
+    dept.duties.forEach((text, index)=>{
+      if (!d.duties.some(item=>item.dept===dept.name && item.text===text)) {
+        d.duties.push({dept:dept.name,text,source:'職掌範本',template:index});
+      }
+    });
+  }
+  d.hasDutyTemplates = true;
+}
+
+function departmentOptions(selected, allowBlank=false) {
+  const names = [...new Set([...meetingDepartments, selected].filter(Boolean))];
+  return (allowBlank ? '<option value="">待分派</option>' : '') + names.map(name=>
+    '<option value="'+esc(name)+'"'+(name===selected?' selected':'')+'>'+esc(name)+'</option>'
+  ).join('');
+}
+
+function showDepartmentTemplates() {
+  $('departmentCards').innerHTML = departments.map(dept=>
+    '<label><b>'+dept.position+'</b><input class="input" data-dept-owner="'+dept.name+'" placeholder="填寫負責人" value="'+esc(d.departmentOwners[dept.name])+'"></label>'
+  ).join('');
+  $('departmentCards').querySelectorAll('input').forEach(input=>{
+    input.onchange=()=>{
+      d.departmentOwners[input.dataset.deptOwner]=input.value.trim();
+      save();
+    };
+  });
+  $('taskDept').onchange=()=>{
+    if (!$('taskOwner').value.trim()) $('taskOwner').placeholder=d.departmentOwners[$('taskDept').value] || '姓名';
+  };
+}
+
+function monthlyServiceCounts(month) {
+  const byName = new Map();
+  for (const [date, assignments] of Object.entries(d.weeks)) {
+    if (!date.startsWith(month+'-')) continue;
+    for (const [role, names] of Object.entries(assignments)) {
+      for (const name of names.filter(Boolean)) {
+        if (!byName.has(name)) byName.set(name,{dates:new Set(),roles:new Map(),slots:0});
+        const count=byName.get(name);
+        count.dates.add(date);
+        count.roles.set(role,(count.roles.get(role)||0)+1);
+        count.slots++;
+      }
+    }
+  }
+  return byName;
+}
+
+function showServiceCounts() {
+  const month=$('month').value;
+  if (!month) return;
+  const counts=monthlyServiceCounts(month);
+  const names=[...new Set([...d.people.filter(p=>p.active).map(p=>p.name),...counts.keys()])];
+  names.sort((a,b)=>(counts.get(b)?.slots||0)-(counts.get(a)?.slots||0)||a.localeCompare(b,'zh-TW'));
+  $('serviceCountMonth').textContent=month.replace('-',' 年 ')+' 月';
+  $('serviceCounts').innerHTML=names.length?names.map(name=>{
+    const count=counts.get(name);
+    const roles=count?[...count.roles].map(([id,total])=>(d.roles.find(role=>role.id===id)?.name||id)+' '+total).join('、'):'—';
+    return '<tr><th scope="row">'+esc(name)+'</th><td>'+(count?.dates.size||0)+'</td><td>'+(count?.slots||0)+'</td><td>'+esc(roles)+'</td></tr>';
+  }).join(''):'<tr><td colspan="4">尚無同工可統計</td></tr>';
+}
+
+async function readMinutes(file) {
+  if (!/\.pdf$/i.test(file.name)) return file.text();
+  const [pdfjs,{PdfAssets}]=await Promise.all([import('./pdf.min.mjs'),import('./pdf-assets.mjs')]);
+  pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.min.mjs',location.href).href;
+  const loading=pdfjs.getDocument({
+    data:new Uint8Array(await file.arrayBuffer()),
+    BinaryDataFactory:PdfAssets,
+    useWorkerFetch:false,
+    cMapUrl:new URL('./cmaps/',location.href).href,
+    cMapPacked:true,
+    standardFontDataUrl:new URL('./standard_fonts/',location.href).href,
+    useWasm:false,
+    isEvalSupported:false
+  });
+  try {
+    const pdf=await loading.promise;
+    const pages=[];
+    for(let number=1;number<=pdf.numPages;number++) {
+      const {items}=await (await pdf.getPage(number)).getTextContent();
+      let previousY, lines='';
+      for(const item of items) {
+        if (!('str' in item)) continue;
+        const y=item.transform[5];
+        if (previousY!==undefined && Math.abs(y-previousY)>3 && !lines.endsWith('\n')) lines+='\n';
+        lines+=item.str+(item.hasEOL?'\n':'');
+        previousY=y;
+      }
+      pages.push(lines.trim());
+    }
+    return pages.join('\n\n');
+  } finally {
+    await loading.destroy();
+  }
+}
+
+function classifyMinuteLines(text) {
+  let context='';
+  const results=[];
+  for (const raw of text.split(/\n/)) {
+    const line=raw.trim().replace(/^(?:[●•\-]|[（(]?[一二三四五六七八九十\d]+[、.．)）])\s*/, '');
+    if (!line) continue;
+    const heading=line.match(/^(崇拜部?|財務(?:部)?|總務(?:部)?|(?:一般)?行政(?:部)?)(?:執事)?(?:\s*(?:報告|事項))?[：:]?$/);
+    if (heading) {
+      context=departments.find(dept=>heading[1].includes(dept.name==='崇拜部'?'崇拜':dept.name)).name;
+      continue;
+    }
+    const labeled=line.match(/^(崇拜部?|財務(?:部)?|總務(?:部)?|(?:一般)?行政(?:部)?)\s*[：:]/);
+    if (labeled) context=departments.find(dept=>labeled[1].includes(dept.name==='崇拜部'?'崇拜':dept.name)).name;
+    const candidates=departments.filter(dept=>dept.keywords.test(line));
+    const dept=labeled||candidates.length===0?context:candidates.length===1?candidates[0].name:'';
+    const duty=/固定職掌|每月例行|每週例行|每季例行|定期負責/.test(line);
+    const task=/待辦|待確認|待處理|追蹤|交辦|請.+(?:負責|確認|安排|提供|完成|聯繫|處理|檢查)|前完成|負責辦理|須於|需於|下次回報/.test(line);
+    if (duty||task||dept) results.push({line,dept,kind:duty&&dept?'duty':task&&dept?'task':''});
+  }
+  return results;
+}
+
+let importedFile='';
+let importDraft=null;
+let fileReadSequence=0;
+const importText=$('minuteText');
+const importStatus=$('minuteStatus');
+
+function resetMinuteDraft() {
+  importDraft=null;
+  $('minuteDraft').replaceChildren();
+  $('applyMinutes').disabled=true;
+}
+
+$('minuteFile').onchange=async event=>{
+  const file=event.target.files[0];
+  if(!file) return;
+  const sequence=++fileReadSequence;
+  resetMinuteDraft();
+  importedFile='';
+  importText.value='';
+  importStatus.textContent='正在讀取 '+file.name;
+  try {
+    if(!/\.(pdf|txt|md)$/i.test(file.name)) throw new Error('請選擇 PDF、TXT 或 Markdown 檔。');
+    const text=await readMinutes(file);
+    if(sequence!==fileReadSequence) return;
+    if(!text.trim()) throw new Error('找不到可擷取的文字。掃描版 PDF 請先轉成文字，再貼到下方。');
+    importedFile=file.name;
+    importText.value=text;
+    if(!$('meetingTitle').value.trim()) $('meetingTitle').value=file.name.replace(/\.[^.]+$/,'');
+    importStatus.textContent='已讀取 '+file.name+'，可以產生分類草稿。';
+  } catch(error) {
+    if(sequence===fileReadSequence) importStatus.textContent=error.message||'無法讀取檔案，請貼上文字。';
+  } finally {
+    event.target.value='';
+  }
+};
+importText.oninput=()=>{
+  ++fileReadSequence;
+  resetMinuteDraft();
+  importStatus.textContent='';
+};
+
+$('classifyMinutes').onclick=()=>{
+  const text=importText.value.trim();
+  if(!text) {importStatus.textContent='請先選擇檔案或貼上紀錄。';return;}
+  importDraft={text,file:importedFile,rows:classifyMinuteLines(text)};
+  $('minuteDraft').innerHTML=importDraft.rows.map((row,index)=>
+    '<div class="minute-row"><label>原文／事項<textarea data-min-text="'+index+'">'+esc(row.line)+'</textarea></label>'+
+    '<label>建議部門<select data-min-dept="'+index+'">'+departmentOptions(row.dept,true)+'</select></label>'+
+    '<label>收錄方式<select data-min-kind="'+index+'"><option value="">僅保留在紀錄</option>'+
+    '<option value="task"'+(row.kind==='task'?' selected':'')+'>列為追蹤事項</option>'+
+    '<option value="duty"'+(row.kind==='duty'?' selected':'')+'>列為固定職掌</option></select></label>'+
+    '<label>期限（選填）<input type="date" data-min-due="'+index+'"></label></div>'
+  ).join('');
+  $('applyMinutes').disabled=false;
+  importStatus.textContent=importDraft.rows.length?'找到 '+importDraft.rows.length+' 段可能相關的文字，請確認部門、收錄方式及期限。':'未辨識到分類候選，仍可儲存完整會議紀錄，再手動新增事項。';
+};
+
+$('applyMinutes').onclick=()=>{
+  if(!importDraft) return;
+  const date=$('meetingDate').value;
+  const title=$('meetingTitle').value.trim();
+  if(!date||!title) {importStatus.textContent='請在上方填寫會議日期和主題。';return;}
+  if(d.meetings.some(item=>item.date===date&&item.title===title)) {
+    importStatus.textContent='已有同日期、同主題的會議。請核對後再匯入，避免重複新增。';
+    return;
+  }
+  const reviewed=importDraft.rows.map((row,index)=>({
+    text:document.querySelector('[data-min-text="'+index+'"]').value.trim(),
+    dept:document.querySelector('[data-min-dept="'+index+'"]').value,
+    kind:document.querySelector('[data-min-kind="'+index+'"]').value,
+    due:document.querySelector('[data-min-due="'+index+'"]').value
+  })).filter(row=>row.kind);
+  if(reviewed.some(row=>!row.text||!row.dept)) {
+    importStatus.textContent='請補齊要收錄事項的內容與部門。';return;
+  }
+  const id='m'+Date.now();
+  d.meetings.push({id,date,title,notes:importDraft.text,sourceFile:importDraft.file});
+  for(const [index,row] of reviewed.entries()) {
+    if(row.kind==='task') d.tasks.push({
+      id:id+'-t'+index,title:row.text,meetingId:id,dept:row.dept,
+      owner:d.departmentOwners[row.dept]||'',due:row.due,status:'待處理'
+    });
+    else d.duties.push({dept:row.dept,text:row.text,source:date+'｜'+title,meetingId:id});
+  }
+  save();
+  renderMeetings();
+  importText.value='';
+  importedFile='';
+  resetMinuteDraft();
+  $('meetingTitle').value='';
+  $('meetingNotes').value='';
+  importStatus.textContent='已儲存會議及 '+reviewed.length+' 項確認收錄的內容。';
+};
+
+function dl(){let rows=[['日期','服事崗位','服事人員']];Object.entries(d.weeks).sort().forEach(([date,w])=>Object.entries(w).forEach(([rid,ns])=>ns.forEach(n=>rows.push([date,d.roles.find(r=>r.id===rid)?.name||rid,n]))));let blob=new Blob(['\ufeff'+rows.map(a=>a.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='福德服事紀錄.csv';a.click()}$('csv').onclick=$('allCsv').onclick=dl;function init(){peopleUI();schedule();loadB();showDepartmentTemplates();renderMeetings();showServiceCounts();save()}init();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
