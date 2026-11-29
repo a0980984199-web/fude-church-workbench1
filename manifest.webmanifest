@@ -1,0 +1,12 @@
+{
+  "name": "福德同工｜主日服事與週報",
+  "short_name": "福德同工",
+  "description": "福德浸信會主日服事排班與週報工作台",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f3ed",
+  "theme_color": "#738b78",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
