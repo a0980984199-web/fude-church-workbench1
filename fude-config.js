@@ -1,5 +1,5 @@
-// 填入教會專用 Supabase 專案的 URL 和 Publishable key（sb_publishable_…）。
+// 福德同工的 Supabase 專案與前端公開金鑰。
 window.FUDE_CONFIG = {
-  projectUrl: '',
-  publishableKey: ''
+  projectUrl: 'https://ietjuivjwfcchemnulmp.supabase.co',
+  publishableKey: 'sb_publishable_6mz9Y8x80cKWoJ6PtCPwHQ_c1QkcLHD'
 };
