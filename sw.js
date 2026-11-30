@@ -1,4 +1,4 @@
-const CACHE = 'fude-workbench-release-v7-cloud';
+const CACHE = 'fude-workbench-release-v8';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './bulletin-photo.jpg', './fude-config.js', './fude-api.js', './progress.html'];
 const PDF_MODULES = ['./pdf.min.mjs', './pdf.worker.min.mjs', './pdf-assets.mjs'];
 
