@@ -79,7 +79,7 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
 #cloudShare input{width:min(100%,570px)}
 #cloudStatus,#accessStatus{min-height:1.4em}
 @media print{.access-shell,.cloud-tools{display:none!important}}
-</style><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v8・同工共用工作台</span></header>
+</style><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v9・同工共用工作台</span></header>
 <div class="access-shell" id="accessPanel" hidden>
   <section class="card">
     <div class="row spread"><h2 id="accessTitle">同工登入與權限申請</h2><div class="row">
@@ -121,7 +121,7 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
     <button id="refreshQueue" class="btn sm secondary">更新申請清單</button>
     <div id="accessQueue"></div>
   </details><nav class="tabs"><button class="tab active" data-v="schedule">主日輪值</button><button class="tab" data-v="bulletin">週報編輯</button><button class="tab" data-v="people">人員與崗位</button><button class="tab" data-v="meetings">執事會追蹤</button></nav>
-<section id="schedule" class="view"><div class="grid"><div><article class="card"><div class="row spread"><div><h2>主日服事輪值</h2><div class="muted">草稿按各崗位累計次數平均輪替，可逐格調整。</div></div><input id="month" class="input" type="month" value="2026-12"></div><p class="muted">選擇月份後按「一鍵排定本月」；每個崗位會依資格和服事次數輪替。</p><div class="leave-box"><b>請假／代班</b><div class="leave-controls"><input id="leaveDate" class="input" type="date"><select id="leavePerson" class="input"></select><input id="leaveReason" class="input" placeholder="請假原因（可不填）"><button id="replaceLeave" class="btn">登記並找代班</button></div><small>登記後只調整該日受影響的崗位。</small></div><div class="row" style="margin:14px 0"><button id="generate" class="btn">一鍵排定本月</button><button id="addSunday" class="btn">＋新增主日</button><button id="csv" class="btn">匯出 Excel 相容檔</button></div><p id="stats" class="muted"></p><div class="tablebox"><table id="table"></table></div></article><div class="note">請假或特殊主日可直接改名單。臨時異動更新後，請重新列印週報。</div></div></div></section>
+<section id="schedule" class="view"><div class="grid"><div><article class="card"><div class="row spread"><div><h2>主日服事輪值</h2><div class="muted">排定整季三個月，依季內服事次數平均輪替；同一崗位盡量不連續安排同一人。可逐格調整。</div></div><input id="month" class="input" type="month" value="2026-12"></div><p class="muted">選擇該季任一月份後按「一鍵排定本季」；系統會一次安排連續三個月，盡量平均各人服事次數，並避免同一崗位連續兩週由同一人服事。</p><div class="leave-box"><b>請假／代班</b><div class="leave-controls"><input id="leaveDate" class="input" type="date"><select id="leavePerson" class="input"></select><input id="leaveReason" class="input" placeholder="請假原因（可不填）"><button id="replaceLeave" class="btn">登記並找代班</button></div><small>登記後只調整該日受影響的崗位。</small></div><div class="row" style="margin:14px 0"><button id="generate" class="btn">一鍵排定本季</button><button id="addSunday" class="btn">＋新增主日</button><button id="csv" class="btn">匯出 Excel 相容檔</button></div><p id="stats" class="muted"></p><div class="tablebox"><table id="table"></table></div></article><div class="note">請假或特殊主日可直接改名單。臨時異動更新後，請重新列印週報。</div></div></div></section>
 <section id="bulletin" class="view hidden"><div class="grid"><article class="card editor"><div class="row spread"><div><h2>本週週報</h2><div class="muted">登入後，請按「儲存到雲端」分享編輯結果。</div>
 <div class="muted">A4 橫式、實際大小（100%）、雙面短邊翻轉，中間對折成四面 A5。</div><div id="printStatus" role="status"></div></div><div class="row"><input id="bdate" class="input" type="date"><button id="print" class="btn gold">列印／存成 PDF</button></div></div><div class="field"><label>證道主題</label><input id="title" class="input" placeholder="證道主題"></div><div class="field"><label>證道經文</label><input id="scripture" class="input" placeholder="經文範圍"></div><div class="field"><label>證道筆記／大綱</label><textarea id="notes"></textarea></div><div class="field"><label>金句</label><textarea id="verse"></textarea></div><div class="field"><label>信仰實踐</label><textarea id="practice"></textarea></div><div class="field"><label>消息公告（一行一則）</label><textarea id="announcements"></textarea><small class="muted">每一行會排成一則，列印時保持一致間距。</small></div><div class="field"><label>週報封面照片</label><input id="coverUpload" class="input" type="file" accept="image/*"><div class="row"><label>照片顯示<select id="photoFit" class="input"><option value="cover">填滿框線（裁切）</option><option value="contain">完整顯示（保留留白）</option></select></label><button id="removeCover" class="btn secondary" type="button">恢復預設封面</button></div><label class="crop-control">裁切縮放 <input id="photoScale" type="range" min="100" max="220" step="5" value="100"><span id="photoScaleLabel">100%</span></label><label class="crop-control">水平位置 <input id="photoX" type="range" min="0" max="100" value="50"></label><label class="crop-control">垂直位置 <input id="photoY" type="range" min="0" max="100" value="50"></label><small class="muted">照片會依封面框比例縮放，不會拉扁；上傳後會壓縮，方便與同工共用。</small></div><div class="field"><label>代禱事項（一行一則）</label><textarea id="prayers"></textarea></div><div class="field"><label>聚會時間表（同一天可輸入多場聚會）</label><div id="timesEditor"></div><textarea hidden id="times">星期日　08:30 禱告會　10:00 主日崇拜\n星期一　07:00 讚美操\n星期二　07:00 讚美操　08:00 彩虹生命教育　19:00 真愛小組\n星期三　07:00 讚美操　19:00 禱告會\n星期四　07:00 讚美操　09:00 好朋友的家－社區關懷據點\n星期五　07:00 讚美操　19:30 懷恩小組\n星期六　07:00 讚美操　09:30 福德快樂兒童營　12:00 標竿小組　19:30 信提小組</textarea></div></article><article class="card"><h2 class="noprint">列印預覽</h2><div id="preview" class="paper"></div></article></div></section>
 <section id="people" class="view hidden"><div class="grid"><div><article class="card"><div class="row spread"><h2>服事人員</h2><div class="row"><button id="newPerson" class="btn">＋新增人員</button></div></div><div class="muted">姓名、小組、RPG 分組、生日（MM-DD）和可服事崗位都能在這裡維護。生日填好後會自動出現在當月週報。</div><button id="editGroups" class="btn">設定小組選項</button><details id="serviceSummary" open>
@@ -159,50 +159,57 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelect
 function schedule(){let ds=dates($('month').value),rs=activeR();$('stats').innerHTML=`<b style="font-size:25px;color:#183b56">${ds.length}</b> 個主日　·　<b style="font-size:25px;color:#183b56">${rs.length}</b> 個啟用崗位`;let h='<thead><tr><th>日期</th>'+rs.map(r=>`<th>${esc(r.name)}</th>`).join('')+'</tr></thead><tbody>';ds.forEach(x=>{let k=key(x),w=d.weeks[k]||{};h+=`<tr><td>${x.getMonth()+1}/${x.getDate()}</td>`+rs.map(r=>{let arr=w[r.id]||[];return `<td>${Array.from({length:r.count},(_,i)=>{let selected=arr[i]||'';if(cloudRole==='member')return '<div>'+esc(selected||'未安排')+'</div>';return `<select data-day="${esc(k)}" data-r="${esc(r.id)}" data-slot="${i}"><option value="">未安排</option>${activeP().filter(p=>!p.roles.length||p.roles.includes(r.id)).map(p=>`<option value="${esc(p.name)}" ${selected===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`}).join('')}</td>`}).join('')+'</tr>'});$('table').innerHTML=h+'</tbody>';document.querySelectorAll('#table select').forEach(sel=>{sel.disabled=cloudRole==='member';sel.onchange=()=>{let arr=d.weeks[sel.dataset.day]?.[sel.dataset.r]||[];arr[+sel.dataset.slot]=sel.value;d.weeks[sel.dataset.day]??={};d.weeks[sel.dataset.day][sel.dataset.r]=arr.filter(Boolean);save();preview();showServiceCounts()}});$('leaveDate').value||=key(ds[0]||new Date());$('leavePerson').innerHTML='<option value="">選擇請假同工</option>'+activeP().map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}
 $('month').onchange=()=>{schedule();showServiceCounts()};$('generate').onclick=()=>{
   if (!$('month').value) {alert('請先選擇月份。');return;}
-  const selectedDates=dates($('month').value).map(key);
+  const [year,month]= $('month').value.split('-').map(Number);
+  const quarterStart=Math.floor((month-1)/3)*3+1;
+  const quarterFirst=new Date(year,quarterStart-1,1);
+  const quarterEnd=new Date(year,quarterStart+2,1);
+  const selectedDates=[];
+  for(let cursor=new Date(quarterFirst);cursor<quarterEnd;cursor.setDate(cursor.getDate()+1))
+    if(cursor.getDay()===0) selectedDates.push(key(cursor));
+  const quarterLabel=`${year} 年第 ${Math.floor((month-1)/3)+1} 季（${quarterStart}–${quarterStart+2} 月）`;
   if (selectedDates.some(date=>Object.values(d.weeks[date]||{}).some(names=>names.some(Boolean))) &&
-      !confirm('本月已有安排，重新排定會覆蓋這些主日的班表。要繼續嗎？')) return;
-  const roleHistory=new Map();
-  const monthly=new Map();
-  const historical=new Map();
+      !confirm(`${quarterLabel}已有安排，重新排定會覆蓋這三個月的班表。要繼續嗎？`)) return;
+
+  const pastRoleCount=new Map(),pastPersonCount=new Map();
   for (const [date,assignments] of Object.entries(d.weeks)) {
     if (selectedDates.includes(date)) continue;
-    for (const [role,names] of Object.entries(assignments)) {
-      for (const name of names.filter(Boolean)) {
-        const roleKey=role+'|'+name;
-        roleHistory.set(roleKey,(roleHistory.get(roleKey)||0)+1);
-        historical.set(name,(historical.get(name)||0)+1);
-        if(date.startsWith($('month').value+'-')) monthly.set(name,(monthly.get(name)||0)+1);
-      }
+    for (const [role,names] of Object.entries(assignments)) for (const name of names.filter(Boolean)) {
+      const roleKey=role+'|'+name;
+      pastRoleCount.set(roleKey,(pastRoleCount.get(roleKey)||0)+1);
+      pastPersonCount.set(name,(pastPersonCount.get(name)||0)+1);
     }
   }
-  const roles=activeR();
-  for (const date of selectedDates) {
+  const quarterRoleCount=new Map(),quarterPersonCount=new Map(),lastByRole=new Map();
+  const roles=activeR(),people=activeP();
+  selectedDates.forEach((date,dateIndex)=>{
     const absent=new Set(d.absences.filter(leave=>leave.date===date).map(leave=>leave.person));
-    const used=new Set();
-    d.weeks[date]={};
-    for (const role of roles) {
-      const pool=activeP().filter(person=>!absent.has(person.name)&&(!person.roles.length||person.roles.includes(role.id)));
+    const used=new Set();d.weeks[date]={};
+    roles.forEach((role,roleIndex)=>{
+      const pool=people.filter(person=>!absent.has(person.name)&&(!person.roles.length||person.roles.includes(role.id)));
       const assigned=[];
-      for (let slot=0;slot<role.count;slot++) {
+      for(let slot=0;slot<role.count;slot++){
+        const offset=(dateIndex+roleIndex+slot)%Math.max(pool.length,1);
+        const tieRank=new Map(pool.map((person,index)=>[person.id,(index-offset+pool.length)%pool.length]));
         pool.sort((a,b)=>Number(used.has(a.id))-Number(used.has(b.id))||
-          (monthly.get(a.name)||0)-(monthly.get(b.name)||0)||
-          (roleHistory.get(role.id+'|'+a.name)||0)-(roleHistory.get(role.id+'|'+b.name)||0)||
-          (historical.get(a.name)||0)-(historical.get(b.name)||0));
-        const person=pool.shift();
-        if(!person) break;
-        assigned.push(person.name);
-        used.add(person.id);
-        monthly.set(person.name,(monthly.get(person.name)||0)+1);
+          Number(a.name===lastByRole.get(role.id))-Number(b.name===lastByRole.get(role.id))||
+          (quarterRoleCount.get(role.id+'|'+a.name)||0)-(quarterRoleCount.get(role.id+'|'+b.name)||0)||
+          (quarterPersonCount.get(a.name)||0)-(quarterPersonCount.get(b.name)||0)||
+          (pastRoleCount.get(role.id+'|'+a.name)||0)-(pastRoleCount.get(role.id+'|'+b.name)||0)||
+          (pastPersonCount.get(a.name)||0)-(pastPersonCount.get(b.name)||0)||
+          (tieRank.get(a.id)||0)-(tieRank.get(b.id)||0));
+        const person=pool.find(candidate=>!used.has(candidate.id));
+        if(!person)break;
+        assigned.push(person.name);used.add(person.id);lastByRole.set(role.id,person.name);
         const roleKey=role.id+'|'+person.name;
-        roleHistory.set(roleKey,(roleHistory.get(roleKey)||0)+1);
+        quarterRoleCount.set(roleKey,(quarterRoleCount.get(roleKey)||0)+1);
+        quarterPersonCount.set(person.name,(quarterPersonCount.get(person.name)||0)+1);
+        pastRoleCount.set(roleKey,(pastRoleCount.get(roleKey)||0)+1);
+        pastPersonCount.set(person.name,(pastPersonCount.get(person.name)||0)+1);
       }
-      if(assigned.length) d.weeks[date][role.id]=assigned;
-    }
-  }
-  save();
-  schedule();
-  showServiceCounts();
+      if(assigned.length)d.weeks[date][role.id]=assigned;
+    });
+  });
+  save();schedule();showServiceCounts();
 };
 $('replaceLeave').onclick=()=>{let date=$('leaveDate').value,pid=$('leavePerson').value;if(!date||!pid){alert('請選擇日期和請假同工');return}let person=d.people.find(p=>p.id===pid),week=d.weeks[date]||{},used=new Set();Object.values(week).flat().forEach(n=>{if(n!==person.name){let found=d.people.find(p=>p.name===n);if(found)used.add(found.id)}});let changed=[];activeR().forEach(r=>{let arr=week[r.id]||[],idx=arr.indexOf(person.name);if(idx<0)return;let pool=activeP().filter(p=>p.id!==pid&&(!p.roles.length||p.roles.includes(r.id))&&!used.has(p.id)&&!d.absences.some(leave=>leave.date===date&&leave.person===p.name)).sort((a,b)=>assignmentCount(r.id,a.name)-assignmentCount(r.id,b.name));let sub=pool[0];if(sub){arr[idx]=sub.name;used.add(sub.id);changed.push(`${r.name}→${sub.name}`)}else{arr.splice(idx,1);changed.push(`${r.name}待補人`)}week[r.id]=arr});d.weeks[date]=week;d.absences.push({date,person:person.name,reason:$('leaveReason').value.trim(),changes:changed});save();$('leavePerson').value='';$('leaveReason').value='';schedule();showServiceCounts();alert(changed.length?`已登記請假，代班調整：${changed.join('、')}`:'已登記請假，該日尚未安排此同工')};function assignmentCount(roleId,name){return Object.values(d.weeks).reduce((sum,w)=>sum+(w[roleId]||[]).filter(n=>n===name).length,0)}
 $('addSunday').onclick=()=>{let k=prompt('輸入日期 YYYY-MM-DD');if(k){d.weeks[k]??={};save();schedule()}};
