@@ -1,4 +1,4 @@
-const CACHE = 'fude-workbench-release-v12';
+const CACHE = 'fude-workbench-release-v13';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './bulletin-photo.jpg', './fude-config.js', './fude-api.js', './progress.html'];
 const PDF_MODULES = ['./pdf.min.mjs', './pdf.worker.min.mjs', './pdf-assets.mjs'];
 
