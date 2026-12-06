@@ -136,7 +136,7 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
 
 .month-theme-row th{background:#e8efe6;color:#536f61;white-space:nowrap}.month-theme-row td{background:#f6f8f4}.theme-input{width:100%;min-width:200px}.song-pool{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}.song-category{background:#f7f5ef;border:1px solid #e9e4dc;border-radius:10px;padding:11px}.song-category>b{display:block;color:#536f61;margin-bottom:8px}.song-chip{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid #e2e8df;border-radius:18px;padding:5px 9px;margin:3px;font-size:14px}.song-chip button{border:0;background:transparent;color:#a65e55;font-size:18px;line-height:1;cursor:pointer}.song-category button:disabled{display:none}#songTable{min-width:720px}#songTable th,#songTable td{text-align:center}#songTable td select{min-width:130px}.month-theme-row td input:disabled{border:0;background:transparent;color:#536f61;font-weight:700}
 
-</style><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v12・同工共用工作台</span></header>
+</style><link rel="stylesheet" href="./church-calendar.css"><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v13・同工共用工作台</span></header>
 <div class="access-shell" id="accessPanel" hidden>
   <section class="card">
     <div class="row spread"><h2 id="accessTitle">同工登入與權限申請</h2><div class="row">
@@ -177,7 +177,7 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
     <summary>權限審核</summary>
     <button id="refreshQueue" class="btn sm secondary">更新申請清單</button>
     <div id="accessQueue"></div>
-  </details><nav class="tabs"><button class="tab active" data-v="schedule">主日輪值</button><button class="tab" data-v="worship">敬拜團歌單</button><button class="tab" data-v="bulletin">週報編輯</button><button class="tab" data-v="people">人員與崗位</button><button class="tab" data-v="meetings">執事會追蹤</button></nav>
+  </details><nav class="tabs"><button class="tab active" data-v="schedule">主日輪值</button><button class="tab" data-v="worship">敬拜團歌單</button><button class="tab" data-v="bulletin">週報編輯</button><button class="tab" data-v="people">人員與崗位</button><button class="tab" data-v="meetings">執事會追蹤</button><button class="tab" data-v="calendar" hidden>教會行事曆<span class="calendar-tab-count" id="calendarReminderCount" hidden></span></button></nav>
 <section id="schedule" class="view"><div class="grid"><div><article class="card"><div class="row spread"><div><h2>主日服事輪值</h2><div class="muted">選擇該季任一月份，即可同時查看三個月份；排班依資格與整季服事次數輪替。可逐格調整。</div></div><input id="month" class="input" type="month" value="2026-12"></div><p class="muted">選擇季度中的任一月份，畫面會列出整季所有主日；按「一鍵排定本季」後，可逐格修改或登記請假代班。</p><div class="leave-box"><b>請假／代班</b><div class="leave-controls"><input id="leaveDate" class="input" type="date"><select id="leavePerson" class="input"></select><input id="leaveReason" class="input" placeholder="請假原因（可不填）"><button id="replaceLeave" class="btn">登記並找代班</button></div><small>登記後只調整該日受影響的崗位。</small></div><div class="row" style="margin:14px 0"><button id="generate" class="btn">一鍵排定本季</button><button id="addSunday" class="btn">＋新增主日</button><button id="quarterCsv" class="btn">匯出美編季度輪值表（Excel）</button><button id="csv" class="btn secondary">匯出全部服事紀錄</button></div><p id="stats" class="muted"></p><div class="tablebox"><table id="table"></table></div></article><div class="note">請假或特殊主日可直接改名單。臨時異動更新後，請重新列印週報。</div></div></div></section>
 <section id="worship" class="view hidden"><article class="card"><div class="row spread"><div><h2>敬拜團季度歌單</h2><div class="muted">每個主日安排：1 首快歌、1 首台語詩歌、2 首國語慢歌。歌庫建議每季放 3–4 首快歌、4 首台語歌、8 首慢歌；可依教會實際歌單增減。</div></div><input id="worshipMonth" class="input" type="month" value="2026-12"></div><div class="row" style="margin:12px 0"><select id="songType" class="input"><option value="fast">快歌</option><option value="taiwanese">台語詩歌</option><option value="slow">國語慢歌</option></select><input id="songName" class="input" placeholder="輸入歌名"><button id="addSong" class="btn">加入歌庫</button><button id="autoSongs" class="btn gold">一鍵輪替排本季</button></div><div id="songPool" class="song-pool"></div><h3>本季主日歌序</h3><div class="muted" id="worshipQuarterLabel"></div><div class="tablebox"><table id="songTable"></table></div></article></section><section id="bulletin" class="view hidden"><div class="grid"><article class="card editor"><div class="row spread"><div><h2>本週週報</h2><div class="muted">登入後，請按「儲存到雲端」分享編輯結果。</div>
 <div class="muted">週報預覽與列印為 4 頁 A5 直式；內容較多時會自動縮放至頁面範圍。可選擇 A4 紙張雙面列印，每張 2 頁。</div><div id="printStatus" role="status"></div></div><div class="row"><input id="bdate" class="input" type="date"><button id="print" class="btn gold">列印／存成 PDF</button></div></div><div class="field"><label>證道主題</label><input id="title" class="input" placeholder="證道主題"></div><div class="field"><label>證道經文</label><input id="scripture" class="input" placeholder="經文範圍"></div><div class="field"><label>證道筆記／大綱</label><textarea id="notes"></textarea></div><div class="field"><label>金句</label><textarea id="verse"></textarea></div><div class="field"><label>信仰實踐</label><textarea id="practice"></textarea></div><div class="field"><label>消息公告（一行一則）</label><textarea id="announcements"></textarea><small class="muted">每一行會排成一則，列印時保持一致間距。</small></div><div class="field"><label>週報封面照片</label><input id="coverUpload" class="input" type="file" accept="image/*"><div class="row"><label>照片顯示<select id="photoFit" class="input"><option value="cover">填滿框線（裁切）</option><option value="contain">完整顯示（保留留白）</option></select></label><button id="removeCover" class="btn secondary" type="button">恢復預設封面</button></div><label class="crop-control">裁切縮放 <input id="photoScale" type="range" min="100" max="220" step="5" value="100"><span id="photoScaleLabel">100%</span></label><label class="crop-control">水平位置 <input id="photoX" type="range" min="0" max="100" value="50"></label><label class="crop-control">垂直位置 <input id="photoY" type="range" min="0" max="100" value="50"></label><small class="muted">照片會依封面框比例縮放，不會拉扁；上傳後會壓縮，方便與同工共用。</small></div><div class="field"><label>代禱事項（一行一則）</label><textarea id="prayers"></textarea></div><div class="field"><label>聚會時間表（同一天可輸入多場聚會）</label><div id="timesEditor"></div><textarea hidden id="times">星期日　08:30 禱告會　10:00 主日崇拜\n星期一　07:00 讚美操\n星期二　07:00 讚美操　08:00 彩虹生命教育　19:00 真愛小組\n星期三　07:00 讚美操　19:00 禱告會\n星期四　07:00 讚美操　09:00 好朋友的家－社區關懷據點\n星期五　07:00 讚美操　19:30 懷恩小組\n星期六　07:00 讚美操　09:30 福德快樂兒童營　12:00 標竿小組　19:30 信提小組</textarea></div></article><article class="card"><h2 class="noprint">列印預覽</h2><div id="preview" class="paper"></div></article></div></section>
@@ -191,8 +191,68 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
 <label class="field">會議檔案<input id="minuteFile" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain"></label>
 <label class="field">會議原文<textarea id="minuteText" rows="5"></textarea></label>
 <div class="row"><button class="btn" id="classifyMinutes">產生分類草稿</button><button class="btn gold" id="applyMinutes" disabled>確認匯入</button></div>
-<p id="minuteStatus" class="muted" role="status"></p><div id="minuteDraft"></div></article><article class="card"><div class="row spread"><h2>新增追蹤事項</h2><select id="taskFilter" class="input"><option value="open">未完成</option><option value="all">全部事項</option><option value="done">已完成</option></select></div><div class="meeting-form"><label>事項內容<input class="input" id="taskTitle" placeholder="要完成的工作"></label><label>來源會議<select class="input" id="taskMeeting"></select></label><label>負責部門<select class="input" id="taskDept"><option>崇拜部</option><option>財務</option><option>總務</option><option>行政</option><option>傳道</option><option>幹事</option></select></label><label>負責同工<input class="input" id="taskOwner" placeholder="姓名"></label><label>完成期限<input class="input" id="taskDue" type="date"></label><button class="btn" id="addTask">加入追蹤</button></div><div id="taskList"></div></article></div><aside><article class="card"><div class="row spread"><h2>部門職掌</h2><button class="btn sm" id="newDuty">＋新增</button></div><div class="muted">記下固定要持續執行的工作，並標註決議來源。</div><div id="departmentCards"></div><div id="dutyList"></div></article><article class="card"><h2>最近會議</h2><div id="meetingList"></div></article></aside></div></section><div class="footer">福德浸信會　同心・同道　｜　(07) 723-0323　高雄市前鎮區瑞信街 25 號</div></main>
-<script src="./fude-config.js"></script><script src="./fude-api.js"></script>
+<p id="minuteStatus" class="muted" role="status"></p><div id="minuteDraft"></div></article><article class="card"><div class="row spread"><h2>新增追蹤事項</h2><select id="taskFilter" class="input"><option value="open">未完成</option><option value="all">全部事項</option><option value="done">已完成</option></select></div><div class="meeting-form"><label>事項內容<input class="input" id="taskTitle" placeholder="要完成的工作"></label><label>來源會議<select class="input" id="taskMeeting"></select></label><label>負責部門<select class="input" id="taskDept"><option>崇拜部</option><option>財務</option><option>總務</option><option>行政</option><option>傳道</option><option>幹事</option></select></label><label>負責同工<input class="input" id="taskOwner" placeholder="姓名"></label><label>完成期限<input class="input" id="taskDue" type="date"></label><button class="btn" id="addTask">加入追蹤</button></div><div id="taskList"></div></article></div><aside><article class="card"><div class="row spread"><h2>部門職掌</h2><button class="btn sm" id="newDuty">＋新增</button></div><div class="muted">記下固定要持續執行的工作，並標註決議來源。</div><div id="departmentCards"></div><div id="dutyList"></div></article><article class="card"><h2>最近會議</h2><div id="meetingList"></div></article></aside></div></section><section id="calendar" class="view hidden">
+  <article class="card calendar-card">
+    <div class="row spread calendar-heading">
+      <div><h2>教會重要行事曆</h2><p class="muted">執事、傳道、幹事與管理員共用 · 臺灣時間</p></div>
+      <button type="button" class="btn" id="calendarNew">＋新增行程</button>
+    </div>
+    <div id="calendarSync" class="calendar-sync" hidden>
+      <button class="btn sm" id="calendarSyncSave" type="button">儲存到雲端</button>
+      <span class="muted" id="calendarSyncStatus"></span>
+    </div>
+    <aside id="calendarReminders" class="calendar-reminders" hidden>
+      <h3>提醒與到期事項</h3><div id="calendarReminderItems"></div>
+    </aside>
+    <div class="row spread calendar-toolbar">
+      <div class="row" role="group" aria-label="行事曆檢視">
+        <button class="tab active" id="calendarAgenda" type="button" aria-pressed="true">行程列表</button>
+        <button class="tab" id="calendarMonth" type="button" aria-pressed="false">月曆</button>
+      </div>
+      <div class="row" role="group" aria-label="月份導覽">
+        <button type="button" class="btn sm" id="calendarPrev" aria-label="上個月">‹</button>
+        <label class="calendar-month-picker"><span class="calendar-sr">查看月份</span><input class="input" id="calendarMonthPicker" type="month" required></label>
+        <button type="button" class="btn sm" id="calendarNext" aria-label="下個月">›</button>
+        <button type="button" class="btn sm" id="calendarToday">回到今天</button>
+      </div>
+    </div>
+    <div id="calendarGrid" hidden></div>
+    <div class="row spread calendar-list-heading">
+      <h3 id="calendarListTitle">近期行程</h3>
+      <button type="button" class="btn sm" id="calendarShowMonth" hidden>查看整月行程</button>
+    </div>
+    <div id="calendarList"></div>
+  </article>
+  <dialog id="calendarDialog" aria-labelledby="calendarDialogTitle">
+    <form id="calendarForm">
+      <div class="row spread"><h2 id="calendarDialogTitle">新增行程</h2><button id="calendarCancel" type="button" class="btn sm">取消</button></div>
+      <label class="field">行程名稱<input class="input" name="title" required maxlength="100" placeholder="例如：教會退修會"></label>
+      <div class="calendar-form-grid">
+        <label class="field">開始日期<input class="input" type="date" name="date" required></label>
+        <label class="field">結束日期（選填）<input class="input" type="date" name="endDate"></label>
+        <label class="field">開始時間<input class="input" type="time" name="startTime"></label>
+        <label class="field">結束時間<input class="input" type="time" name="endTime"></label>
+        <label class="field">地點<input class="input" name="place" maxlength="120"></label>
+        <label class="field">負責同工<input class="input" name="owner" maxlength="80"></label>
+      </div>
+      <label class="calendar-check"><input type="checkbox" name="allDay"> 全天</label>
+      <label class="field">提醒<select class="input" name="reminder">
+        <option value="">不提醒</option><option value="30">提前 30 分鐘</option><option value="60">提前 1 小時</option>
+        <option value="1440">提前 1 天</option><option value="4320">提前 3 天</option><option value="10080">提前 1 週</option>
+      </select><small class="muted">提醒會顯示在工作台。全天行程以早上 9 點計算。可下載行程與提醒到個人行事曆。</small></label>
+      <label class="field">備註<textarea name="notes" maxlength="5000" rows="3"></textarea></label>
+      <div class="row spread"><h3>管制事項</h3><button class="btn sm" id="calendarAddTask" type="button">＋新增事項</button></div>
+      <div id="calendarTaskFields"></div>
+      <p id="calendarFormError" class="calendar-error" role="alert" hidden></p>
+      <div class="row spread calendar-form-actions">
+        <button type="button" class="btn calendar-danger" id="calendarDelete" hidden>刪除行程</button>
+        <button type="submit" class="btn">儲存行程</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+<div class="footer">福德浸信會　同心・同道　｜　(07) 723-0323　高雄市前鎮區瑞信街 25 號</div></main>
+<script src="./fude-config.js"></script><script src="./fude-api.js"></script><script src="./church-calendar.js"></script>
 <script>
 const seed={people:[],roles:[['禱告會',1],['招待（內）',1],['招待（外）',1],['主領',1],['配唱',2],['司琴',1],['司鼓',1],['音控',1],['兒童敬拜',2],['證道',1],['主日學',2],['奉獻禱告',1]].map((x,i)=>({id:'r'+i,name:x[0],count:x[1],active:true})),weeks:{},bulletins:{}};
 function normalizeState(value) {
@@ -205,6 +265,7 @@ function normalizeState(value) {
   value.bulletins??={};
   value.monthThemes??={};
   value.worshipPlans??={};
+  value.calendarEvents??={};
   value.departmentOwners??={};
   value.people.forEach(person=>{person.roles??=[];person.birthday??='';});
   return value;
@@ -214,7 +275,7 @@ function readLocal() {
 }
 let d=normalizeState((window.fudeApi?.configured?null:readLocal())??structuredClone(seed));
 const $=id=>document.getElementById(id),save=()=>saveState(),activeR=()=>d.roles.filter(x=>x.active),activeP=()=>d.people.filter(x=>x.active),dates=m=>{if(!m)return [];let [y,mo]=m.split('-').map(Number),x=new Date(y,mo-1,1),a=[];while(x.getMonth()===mo-1){if(x.getDay()===0)a.push(new Date(x));x.setDate(x.getDate()+1)}return a},key=x=>[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==b.dataset.v));if(b.dataset.v==='bulletin')preview();if(b.dataset.v==='people')showServiceCounts()});
+document.querySelectorAll('.tabs .tab[data-v]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs .tab[data-v]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==b.dataset.v));if(b.dataset.v==='bulletin')preview();if(b.dataset.v==='people')showServiceCounts();if(b.dataset.v==='calendar')churchCalendar?.render()});
 function quarterDates(value){if(!value)return [];const [year,month]=value.split('-').map(Number),start=Math.floor((month-1)/3)*3;const result=[];for(let cursor=new Date(year,start,1),end=new Date(year,start+3,1);cursor<end;cursor.setDate(cursor.getDate()+1))if(cursor.getDay()===0)result.push(new Date(cursor));return result}
 function schedule(){let ds=quarterDates($('month').value),rs=activeR();const [sy,sm]=($('month').value||'').split('-').map(Number),q=sm?Math.floor((sm-1)/3)+1:0;$('stats').innerHTML=`<b>${sy||''} 年第 ${q||''} 季</b>　·　<b>${ds.length}</b> 個主日　·　<b>${rs.length}</b> 個啟用崗位`;let h='<thead><tr><th>日期</th>'+rs.map(r=>`<th>${esc(r.name)}</th>`).join('')+'</tr></thead><tbody>';let lastMonth='';ds.forEach(x=>{let k=key(x),w=d.weeks[k]||{},monthKey=k.slice(0,7);if(monthKey!==lastMonth){lastMonth=monthKey;const colspan=Math.max(rs.length,1);h+=`<tr class="month-theme-row"><th colspan="1">${x.getFullYear()}年${x.getMonth()+1}月主題</th><td colspan="${colspan}"><input class="input theme-input" data-theme="${monthKey}" value="${esc(d.monthThemes[monthKey]||'')}" placeholder="輸入本月主題"></td></tr>`}h+=`<tr><td>${x.getMonth()+1}/${x.getDate()}</td>`+rs.map(r=>{let arr=w[r.id]||[];return `<td>${Array.from({length:r.count},(_,i)=>{let selected=arr[i]||'';if(cloudRole==='member')return '<div>'+esc(selected||'未安排')+'</div>';return `<select data-day="${esc(k)}" data-r="${esc(r.id)}" data-slot="${i}"><option value="">未安排</option>${activeP().filter(p=>!p.roles.length||p.roles.includes(r.id)).map(p=>`<option value="${esc(p.name)}" ${selected===p.name?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`}).join('')}</td>`}).join('')+'</tr>'});$('table').innerHTML=h+'</tbody>';document.querySelectorAll('#table select').forEach(sel=>{sel.disabled=cloudRole==='member';sel.onchange=()=>{let arr=d.weeks[sel.dataset.day]?.[sel.dataset.r]||[];arr[+sel.dataset.slot]=sel.value;d.weeks[sel.dataset.day]??={};d.weeks[sel.dataset.day][sel.dataset.r]=arr.filter(Boolean);save();preview();showServiceCounts()}});document.querySelectorAll('.theme-input').forEach(input=>{input.disabled=cloudRole==='member';input.onchange=()=>{d.monthThemes[input.dataset.theme]=input.value.trim();save()}});$('leaveDate').value||=key(ds[0]||new Date());$('leavePerson').innerHTML='<option value="">選擇請假同工</option>'+activeP().map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}
 $('month').onchange=()=>{schedule();showServiceCounts();if($('worshipMonth'))$('worshipMonth').value=$('month').value;renderWorship()};$('worshipMonth').onchange=()=>{$('month').value=$('worshipMonth').value;schedule();showServiceCounts();renderWorship()};$('generate').onclick=()=>{
@@ -594,7 +655,7 @@ function currentWorshipPlan(){const key=quarterKey($('worshipMonth')?.value||$('
 const songTypes={fast:'快歌',taiwanese:'台語詩歌',slow:'國語慢歌'};
 function renderWorship(){if(!$('songTable'))return;const plan=currentWorshipPlan(),ds=quarterDates($('worshipMonth').value),[year,month]=($('worshipMonth').value||'').split('-').map(Number),q=month?Math.floor((month-1)/3)+1:0;$('worshipQuarterLabel').textContent=`${year||''} 年第 ${q||''} 季｜${ds.length} 個主日`;$('songPool').innerHTML=Object.keys(songTypes).map(type=>{const songs=plan.songs.filter(song=>song.type===type);return `<div class="song-category"><b>${songTypes[type]}（${songs.length} 首）</b><div>${songs.length?songs.map(song=>`<span class="song-chip">${esc(song.title)} <button data-song-del="${esc(song.id)}" aria-label="刪除歌曲">×</button></span>`).join(''):'<span class="muted">尚未加入</span>'}</div></div>`}).join('');let html='<thead><tr><th>日期</th><th>快歌</th><th>台語詩歌</th><th>國語慢歌（一）</th><th>國語慢歌（二）</th></tr></thead><tbody>';ds.forEach(date=>{const k=key(date),entry=plan.weeks[k]||{};html+=`<tr><td>${date.getMonth()+1}/${date.getDate()}</td>${['fast','taiwanese','slow1','slow2'].map(slot=>{const type=slot==='fast'?'fast':slot==='taiwanese'?'taiwanese':'slow',value=entry[slot]||'';return `<td>${cloudRole==='member'?esc(plan.songs.find(x=>x.id===value)?.title||'未安排'):`<select data-song-date="${k}" data-song-slot="${slot}"><option value="">未安排</option>${plan.songs.filter(song=>song.type===type).map(song=>`<option value="${esc(song.id)}" ${song.id===value?'selected':''}>${esc(song.title)}</option>`).join('')}</select>`}</td>`}).join('')}</tr>`});$('songTable').innerHTML=html+'</tbody>';for(const id of ['songType','songName','addSong','autoSongs'])$(id).disabled=cloudRole==='member';document.querySelectorAll('[data-song-del]').forEach(button=>button.disabled=cloudRole==='member');document.querySelectorAll('[data-song-date]').forEach(sel=>{sel.disabled=cloudRole==='member';sel.onchange=()=>{const current=currentWorshipPlan();current.weeks[sel.dataset.songDate]??={};current.weeks[sel.dataset.songDate][sel.dataset.songSlot]=sel.value;save()}});document.querySelectorAll('[data-song-del]').forEach(btn=>btn.onclick=()=>{if(!confirm('刪除這首歌？已排入主日的歌名會保留空白。'))return;const songId=btn.dataset.songDel;plan.songs=plan.songs.filter(song=>song.id!==songId);Object.values(plan.weeks).forEach(week=>Object.keys(week).forEach(slot=>{if(week[slot]===songId)week[slot]=''}));save();renderWorship()})}
 $('addSong').onclick=()=>{const title=$('songName').value.trim();if(!title){alert('請輸入歌名。');return}const plan=currentWorshipPlan();if(plan.songs.some(song=>song.title===title&&song.type===$('songType').value)){alert('這首歌已在本季歌庫。');return}plan.songs.push({id:'s'+Date.now(),title,type:$('songType').value});$('songName').value='';save();renderWorship()};$('autoSongs').onclick=()=>{const plan=currentWorshipPlan(),ds=quarterDates($('worshipMonth').value);const fast=plan.songs.filter(x=>x.type==='fast'),taiwanese=plan.songs.filter(x=>x.type==='taiwanese'),slow=plan.songs.filter(x=>x.type==='slow');if(!fast.length||!taiwanese.length||!slow.length){alert('請先至少加入一首快歌、一首台語歌和一首國語慢歌。');return}if(Object.values(plan.weeks).some(week=>Object.values(week).some(Boolean))&&!confirm('本季已有歌單安排，重新輪替會覆蓋本季歌序。要繼續嗎？'))return;plan.weeks={};const counts={fast:new Map(),taiwanese:new Map(),slow:new Map()};ds.forEach((date,index)=>{const k=key(date);plan.weeks[k]={};for(const [slot,list,category] of [['fast',fast,'fast'],['taiwanese',taiwanese,'taiwanese'],['slow1',slow,'slow'],['slow2',slow,'slow']]){list.sort((a,b)=>(counts[category].get(a.id)||0)-(counts[category].get(b.id)||0)||((a.id.charCodeAt(a.id.length-1)+index)%list.length)-((b.id.charCodeAt(b.id.length-1)+index)%list.length));const selected=list[0];plan.weeks[k][slot]=selected.id;counts[category].set(selected.id,(counts[category].get(selected.id)||0)+1)}});save();renderWorship()};
-function paintWorkspace(){peopleUI();schedule();renderWorship();loadB();showDepartmentTemplates();renderMeetings();showServiceCounts()}
+function paintWorkspace(){peopleUI();schedule();renderWorship();loadB();showDepartmentTemplates();renderMeetings();showServiceCounts();churchCalendar?.render()}
 const accessLabels={admin:'管理員',pastor:'傳道／牧者',deacon:'執事',staff:'幹事',leader:'領袖／小組長',member:'會友'};
 const accessStatuses={pending:'待審核',approved:'已核准',denied:'未核准',revoked:'已撤銷'};
 const fullRoles=['admin','pastor','deacon','staff'];
@@ -639,7 +700,7 @@ function showWorkArea(role) {
   const full=fullRoles.includes(role);
   const member=role==='member';
   document.querySelectorAll('.tab[data-v]').forEach(button=>{
-    button.hidden=!full&&button.dataset.v!=='schedule';
+    button.hidden=button.dataset.v==='calendar' ? !full||!churchCalendar||cloudVersion===0 : !full&&button.dataset.v!=='schedule';
   });
   for(const id of ['addSunday','csv','generate']) $(id).hidden=member;
   document.querySelector('.leave-box').hidden=!full;
@@ -687,6 +748,7 @@ function lockWorkspace() {
   $('taskDue').value='';
   $('importFirst').hidden=true;
   resetMinuteDraft();
+  churchCalendar?.reset();
   renderCloudData(null);
 }
 
@@ -857,6 +919,7 @@ function startCloud() {
     $('authForm').hidden=true;
     $('workArea').hidden=false;
     $('cloudTools').hidden=true;
+    document.querySelector('.tab[data-v=calendar]').hidden=!churchCalendar;
     paintWorkspace();
     return;
   }
@@ -947,6 +1010,12 @@ function startCloud() {
   setInterval(()=>{if(api.hasSession()&&!document.hidden)checkAccess();},30000);
 }
 
+const churchCalendar=window.createChurchCalendar?.({
+  state:()=>d,
+  canEdit:()=>!cloudMode||(cloudReady&&fullRoles.includes(cloudRole)&&cloudVersion>0),
+  save:saveState,
+  cloud:()=>({enabled:cloudMode,dirty:cloudDirty,status:$('cloudStatus').textContent})
+});
 installDutyTemplates();
 startCloud();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
