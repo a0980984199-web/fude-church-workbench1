@@ -7,11 +7,34 @@
   let session;
   try {session=JSON.parse(sessionStorage.getItem(storageKey));} catch {}
   let refreshing;
+  const nameKey='fude-name-session:'+url+':'+new URL('./',location.href).pathname;
+  function readName(storage) {
+    try {return JSON.parse(storage.getItem(nameKey));} catch {return null;}
+  }
+  let nameSession=session?null:(readName(sessionStorage)||readName(localStorage));
+
+  function clearName() {
+    for(const storage of [sessionStorage,localStorage]) {
+      try {
+        if(readName(storage)?.token===nameSession?.token) storage.removeItem(nameKey);
+      } catch {}
+    }
+    nameSession=null;
+  }
+  function nameAccess(action,payload={},accessToken) {
+    return request('/rest/v1/rpc/fude_name_access',{action,payload},accessToken);
+  }
   async function request(path, data, accessToken) {
     if(!configured) throw new Error('請先設定教會的 Supabase 專案。');
     const headers={apikey:key,'Content-Type':'application/json'};
     if(accessToken) headers.Authorization='Bearer '+accessToken;
-    const response=await fetch(url+path,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store',referrerPolicy:'no-referrer'});
+    let response;
+    try {
+      response=await fetch(url+path,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store',
+        referrerPolicy:'no-referrer',signal:AbortSignal.timeout?.(15000)});
+    } catch {
+      throw new Error('目前連不上共用資料，請確認網路後再試。');
+    }
     const body=await response.json().catch(()=>null);
     if(!response.ok) {
       const error=new Error(body?.msg||body?.message||body?.error_description||'連線失敗');
@@ -40,16 +63,36 @@
   window.fudeApi={
     configured,
     hasConfig:Boolean(url||key),
-    hasSession:()=>Boolean(session),
-    async login(email,password) {keep(await request('/auth/v1/token?grant_type=password',{email,password}));},
-    async signup(email,password) {
-      const back=new URL('./',location.href);
-      return request('/auth/v1/signup?redirect_to='+encodeURIComponent(back.href),{email,password});
+    hasSession:()=>Boolean(session||nameSession),
+    isNameSession:()=>Boolean(nameSession&&!session),
+    async loginName(name,remember) {
+      const data=await nameAccess('open',{name,remember});
+      if(!data?.token) throw new Error('沒有收到登入資料，請再試一次。');
+      nameSession={token:data.token,name:data.name};
+      try {(remember?localStorage:sessionStorage).setItem(nameKey,JSON.stringify(nameSession));}
+      catch {}
+    },
+    async loginAdmin(email,password) {
+      keep(await request('/auth/v1/token?grant_type=password',{email,password}));
     },
     async logout() {
+      if(nameSession&&!session) {
+        try {await nameAccess('logout',{token:nameSession.token});} finally {clearName();}
+        return;
+      }
       try {if(session) await request('/auth/v1/logout?scope=local',{},await token());} finally {keep(null);}
     },
+    async admin(action,payload={}) {
+      return nameAccess(action,payload,await token());
+    },
     async workspace(action,payload={}) {
+      if(nameSession&&!session) {
+        try {return await nameAccess(action,{...payload,token:nameSession.token});}
+        catch(error) {
+          if(action==='status'&&(error.status===401||error.status===403||error.code==='42501')) clearName();
+          throw error;
+        }
+      }
       const path='/rest/v1/rpc/fude_workbench';
       try {return await request(path,{action,payload},await token());}
       catch(error) {if(error.status!==401) throw error;return request(path,{action,payload},await token(true));}

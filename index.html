@@ -136,7 +136,7 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
 
 .month-theme-row th{background:#e8efe6;color:#536f61;white-space:nowrap}.month-theme-row td{background:#f6f8f4}.theme-input{width:100%;min-width:200px}.song-pool{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}.song-category{background:#f7f5ef;border:1px solid #e9e4dc;border-radius:10px;padding:11px}.song-category>b{display:block;color:#536f61;margin-bottom:8px}.song-chip{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid #e2e8df;border-radius:18px;padding:5px 9px;margin:3px;font-size:14px}.song-chip button{border:0;background:transparent;color:#a65e55;font-size:18px;line-height:1;cursor:pointer}.song-category button:disabled{display:none}#songTable{min-width:720px}#songTable th,#songTable td{text-align:center}#songTable td select{min-width:130px}.month-theme-row td input:disabled{border:0;background:transparent;color:#536f61;font-weight:700}
 
-</style><link rel="stylesheet" href="./church-calendar.css"><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v13・同工共用工作台</span></header>
+</style><link rel="stylesheet" href="./church-calendar.css"><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v15・同工共用工作台</span></header>
 <div class="access-shell" id="accessPanel" hidden>
   <section class="card">
     <div class="row spread"><h2 id="accessTitle">同工登入與權限申請</h2><div class="row">
@@ -144,15 +144,19 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
       <button class="btn sm secondary" id="logout" hidden>登出</button>
     </div></div>
     <form id="authForm" class="access-form" hidden>
-      <label>電子郵件<input class="input" id="accountEmail" type="email" inputmode="email" autocomplete="username" required></label>
-      <label>密碼<input class="input" id="accountPassword" type="password" minlength="8" autocomplete="current-password" required></label>
-      <button class="btn" id="login">登入</button><button class="btn secondary" id="register">註冊</button>
+      <label>同工姓名<input class="input" id="accountName" autocomplete="name" maxlength="80" required></label>
+      <label style="display:flex;align-items:center;gap:6px"><input id="rememberDevice" type="checkbox"> 記住我</label>
+      <button type="submit" class="btn" id="login">進入工作台</button>
+      <p class="muted" style="width:100%;margin:2px 0">請輸入管理員登記的姓名。</p>
     </form>
-    <form id="accessRequest" class="access-form" hidden>
-      <label>姓名<input class="input" id="applicantName" maxlength="80" required></label>
-      <label>申請身分<select id="requestedRole" required></select></label>
-      <button class="btn">送出權限申請</button>
-    </form>
+    <details id="adminEntrance" style="margin-top:12px" hidden>
+      <summary>管理員登入</summary>
+      <form id="adminAuthForm" class="access-form" style="margin-top:9px">
+        <label>電子郵件<input id="accountEmail" class="input" type="email" autocomplete="username" required></label>
+        <label>密碼<input id="accountPassword" class="input" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="btn" id="adminLoginButton">登入管理員帳號</button>
+      </form>
+    </details>
     <p id="accessStatus" class="muted" role="status"></p>
   </section>
 </div>
@@ -174,10 +178,29 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
     </div>
   </section>
   <details class="card cloud-tools" id="accessAdmin" hidden>
-    <summary>權限審核</summary>
-    <button id="refreshQueue" class="btn sm secondary">更新申請清單</button>
-    <div id="accessQueue"></div>
-  </details><nav class="tabs"><button class="tab active" data-v="schedule">主日輪值</button><button class="tab" data-v="worship">敬拜團歌單</button><button class="tab" data-v="bulletin">週報編輯</button><button class="tab" data-v="people">人員與崗位</button><button class="tab" data-v="meetings">執事會追蹤</button><button class="tab" data-v="calendar" hidden>教會行事曆<span class="calendar-tab-count" id="calendarReminderCount" hidden></span></button></nav>
+    <summary>管理員控制台</summary>
+    <h3>同工登入名單</h3>
+    <p class="muted">姓名須與同工輸入的一致。同名者請使用可區分的登記姓名。</p>
+    <form id="nameAdminForm" class="access-form">
+      <label>姓名<input id="allowedName" class="input" maxlength="80" required></label>
+      <label>權限<select id="allowedRole" required></select></label>
+      <button type="submit" class="btn">儲存姓名與權限</button>
+      <button type="button" id="refreshNames" class="btn sm">重新整理名單</button>
+    </form>
+    <div id="nameAdminList"></div>
+    <hr>
+    <h3>資料修改紀錄</h3>
+    <p class="muted">從啟用此功能起，記錄成功儲存的實際更動。姓名登入顯示當時使用的登記姓名。</p>
+    <button id="refreshAudit" type="button" class="btn sm">更新修改紀錄</button>
+    <div id="auditList"></div>
+    <button id="olderAudit" type="button" class="btn sm" hidden>載入更早紀錄</button>
+    <details style="margin-top:16px">
+      <summary>舊版帳號權限</summary>
+      <button id="refreshQueue" type="button" class="btn sm secondary">更新舊版帳號清單</button>
+      <div id="accessQueue"></div>
+    </details>
+  </details>
+<nav class="tabs"><button class="tab active" data-v="schedule">主日輪值</button><button class="tab" data-v="worship">敬拜團歌單</button><button class="tab" data-v="bulletin">週報編輯</button><button class="tab" data-v="people">人員與崗位</button><button class="tab" data-v="meetings">執事會追蹤</button><button class="tab" data-v="calendar" hidden>教會行事曆<span class="calendar-tab-count" id="calendarReminderCount" hidden></span></button></nav>
 <section id="schedule" class="view"><div class="grid"><div><article class="card"><div class="row spread"><div><h2>主日服事輪值</h2><div class="muted">選擇該季任一月份，即可同時查看三個月份；排班依資格與整季服事次數輪替。可逐格調整。</div></div><input id="month" class="input" type="month" value="2026-12"></div><p class="muted">選擇季度中的任一月份，畫面會列出整季所有主日；按「一鍵排定本季」後，可逐格修改或登記請假代班。</p><div class="leave-box"><b>請假／代班</b><div class="leave-controls"><input id="leaveDate" class="input" type="date"><select id="leavePerson" class="input"></select><input id="leaveReason" class="input" placeholder="請假原因（可不填）"><button id="replaceLeave" class="btn">登記並找代班</button></div><small>登記後只調整該日受影響的崗位。</small></div><div class="row" style="margin:14px 0"><button id="generate" class="btn">一鍵排定本季</button><button id="addSunday" class="btn">＋新增主日</button><button id="quarterCsv" class="btn">匯出美編季度輪值表（Excel）</button><button id="csv" class="btn secondary">匯出全部服事紀錄</button></div><p id="stats" class="muted"></p><div class="tablebox"><table id="table"></table></div></article><div class="note">請假或特殊主日可直接改名單。臨時異動更新後，請重新列印週報。</div></div></div></section>
 <section id="worship" class="view hidden"><article class="card"><div class="row spread"><div><h2>敬拜團季度歌單</h2><div class="muted">每個主日安排：1 首快歌、1 首台語詩歌、2 首國語慢歌。歌庫建議每季放 3–4 首快歌、4 首台語歌、8 首慢歌；可依教會實際歌單增減。</div></div><input id="worshipMonth" class="input" type="month" value="2026-12"></div><div class="row" style="margin:12px 0"><select id="songType" class="input"><option value="fast">快歌</option><option value="taiwanese">台語詩歌</option><option value="slow">國語慢歌</option></select><input id="songName" class="input" placeholder="輸入歌名"><button id="addSong" class="btn">加入歌庫</button><button id="autoSongs" class="btn gold">一鍵輪替排本季</button></div><div id="songPool" class="song-pool"></div><h3>本季主日歌序</h3><div class="muted" id="worshipQuarterLabel"></div><div class="tablebox"><table id="songTable"></table></div></article></section><section id="bulletin" class="view hidden"><div class="grid"><article class="card editor"><div class="row spread"><div><h2>本週週報</h2><div class="muted">登入後，請按「儲存到雲端」分享編輯結果。</div>
 <div class="muted">週報預覽與列印為 4 頁 A5 直式；內容較多時會自動縮放至頁面範圍。可選擇 A4 紙張雙面列印，每張 2 頁。</div><div id="printStatus" role="status"></div></div><div class="row"><input id="bdate" class="input" type="date"><button id="print" class="btn gold">列印／存成 PDF</button></div></div><div class="field"><label>證道主題</label><input id="title" class="input" placeholder="證道主題"></div><div class="field"><label>證道經文</label><input id="scripture" class="input" placeholder="經文範圍"></div><div class="field"><label>證道筆記／大綱</label><textarea id="notes"></textarea></div><div class="field"><label>金句</label><textarea id="verse"></textarea></div><div class="field"><label>信仰實踐</label><textarea id="practice"></textarea></div><div class="field"><label>消息公告（一行一則）</label><textarea id="announcements"></textarea><small class="muted">每一行會排成一則，列印時保持一致間距。</small></div><div class="field"><label>週報封面照片</label><input id="coverUpload" class="input" type="file" accept="image/*"><div class="row"><label>照片顯示<select id="photoFit" class="input"><option value="cover">填滿框線（裁切）</option><option value="contain">完整顯示（保留留白）</option></select></label><button id="removeCover" class="btn secondary" type="button">恢復預設封面</button></div><label class="crop-control">裁切縮放 <input id="photoScale" type="range" min="100" max="220" step="5" value="100"><span id="photoScaleLabel">100%</span></label><label class="crop-control">水平位置 <input id="photoX" type="range" min="0" max="100" value="50"></label><label class="crop-control">垂直位置 <input id="photoY" type="range" min="0" max="100" value="50"></label><small class="muted">照片會依封面框比例縮放，不會拉扁；上傳後會壓縮，方便與同工共用。</small></div><div class="field"><label>代禱事項（一行一則）</label><textarea id="prayers"></textarea></div><div class="field"><label>聚會時間表（同一天可輸入多場聚會）</label><div id="timesEditor"></div><textarea hidden id="times">星期日　08:30 禱告會　10:00 主日崇拜\n星期一　07:00 讚美操\n星期二　07:00 讚美操　08:00 彩虹生命教育　19:00 真愛小組\n星期三　07:00 讚美操　19:00 禱告會\n星期四　07:00 讚美操　09:00 好朋友的家－社區關懷據點\n星期五　07:00 讚美操　19:30 懷恩小組\n星期六　07:00 讚美操　09:30 福德快樂兒童營　12:00 標竿小組　19:30 信提小組</textarea></div></article><article class="card"><h2 class="noprint">列印預覽</h2><div id="preview" class="paper"></div></article></div></section>
@@ -733,6 +756,11 @@ function lockWorkspace() {
   $('workArea').hidden=true;
   $('accessAdmin').hidden=true;
   $('accessQueue').replaceChildren();
+  $('nameAdminList').replaceChildren();
+  $('auditList').replaceChildren();
+  $('olderAudit').hidden=true;
+  $('nameAdminForm').reset();
+  oldestAuditVersion=null;
   $('meetingList').replaceChildren();
   $('taskList').replaceChildren();
   $('dutyList').replaceChildren();
@@ -752,6 +780,54 @@ function lockWorkspace() {
   renderCloudData(null);
 }
 
+const auditSectionLabels={
+  weeks:'主日輪值',people:'同工名單',roles:'崗位設定',absences:'請假與代班',
+  groups:'小組設定',bulletins:'週報',monthThemes:'每月主題',worshipPlans:'敬拜團歌單',
+  calendarEvents:'教會行事曆',meetings:'執事會紀錄',tasks:'追蹤事項',duties:'部門職掌',
+  departmentOwners:'部門負責人'
+};
+let oldestAuditVersion=null;
+
+async function loadNameList() {
+  const names=await api.admin('list_names');
+  $('nameAdminList').innerHTML=names.length?names.map((row,index)=>`
+    <div class="row" style="margin:8px 0">
+      <strong>${esc(row.name)}</strong><span class="muted">${esc(accessLabels[row.role])}</span>
+      <button type="button" class="btn sm" data-name-edit="${index}">編輯</button>
+      <button type="button" class="btn sm secondary" data-name-remove="${index}">移除</button>
+    </div>`).join(''):'<p class="muted">還沒有登記的登入姓名。</p>';
+  $('nameAdminList').querySelectorAll('[data-name-edit]').forEach(button=>button.onclick=()=>{
+    const row=names[Number(button.dataset.nameEdit)];
+    $('allowedName').value=row.name;
+    $('allowedRole').value=row.role;
+    $('allowedRole').focus();
+  });
+  $('nameAdminList').querySelectorAll('[data-name-remove]').forEach(button=>button.onclick=()=>{
+    const row=names[Number(button.dataset.nameRemove)];
+    if(!confirm('移除「'+row.name+'」的登入權限？'))return;
+    cloudAction(async()=>{await api.admin('remove_name',{name:row.name});await loadNameList();});
+  });
+}
+
+async function loadAudit(append=false) {
+  const entries=await api.admin('audit',append?{before:oldestAuditVersion}:{});
+  if(!append) $('auditList').replaceChildren();
+  $('olderAudit').hidden=entries.length<50;
+  if(!entries.length&&!append) $('auditList').innerHTML='<p class="muted">目前沒有修改紀錄。</p>';
+  const format=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'medium'});
+  for(const row of entries) {
+    const article=document.createElement('article');
+    article.className='calendar-event';
+    article.style.padding='9px 12px';
+    const sections=row.sections.map(key=>auditSectionLabels[key]??key).join('、');
+    article.innerHTML=`<b>${esc(row.name)}</b> <span class="muted">${esc(accessLabels[row.role]||row.role)} · ${row.method==='name'?'姓名登入':'帳號登入'}</span>
+      <br><small class="muted">${esc(format.format(new Date(row.time)))} · 版本 ${esc(row.version)}</small>
+      <div>${esc(sections)}</div>`;
+    $('auditList').append(article);
+    oldestAuditVersion=row.version;
+  }
+}
+
 async function checkAccess() {
   if(accessLoading||cloudBusy) return;
   accessLoading=true;
@@ -760,26 +836,31 @@ async function checkAccess() {
       lockWorkspace();
       $('authForm').hidden=false;
       $('logout').hidden=true;
-      $('accessRequest').hidden=true;
+      $('adminEntrance').hidden=false;
       accessMessage('');
       return;
     }
     $('authForm').hidden=true;
+    $('adminEntrance').hidden=true;
     $('logout').hidden=false;
     const info=await api.workspace('status');
-    $('accessRequest').hidden=!['none','denied','revoked'].includes(info.status);
-    if(info.status!=='approved') {
+    if(info.status!=='approved'||(!api.isNameSession()&&info.role!=='admin')) {
       lockWorkspace();
-      accessMessage(info.status==='none'?'先填寫姓名與要申請的身分。':accessStatuses[info.status]);
+      await api.logout().catch(()=>{});
+      $('authForm').hidden=false;
+      $('adminEntrance').hidden=false;
+      $('logout').hidden=true;
+      accessMessage('請從同工入口使用已登記的姓名登入。');
       return;
     }
     if(cloudReady&&cloudRole!==info.role) lockWorkspace();
     if(!cloudReady) await loadCloud();
-    accessMessage('已登入 · '+accessLabels[info.role]);
+    accessMessage('已登入 · '+[info.name,accessLabels[info.role]].filter(Boolean).join(' · '));
   } catch(error) {
     if(error.status===401||error.status===403||error.code==='42501'||!api.hasSession()) {
       lockWorkspace();
       $('authForm').hidden=false;
+      $('adminEntrance').hidden=api.hasSession();
       $('logout').hidden=!api.hasSession();
     }
     accessMessage('無法確認權限：'+error.message);
@@ -798,10 +879,13 @@ async function loadCloud() {
   cloudBase=structuredClone(d);
   showWorkArea(cloudRole);
   $('cloudSave').disabled=true;
-  $('importFirst').hidden=result.data!==null||!fullRoles.includes(cloudRole);
+  $('importFirst').hidden=result.data!==null||cloudRole!=='admin';
   $('cloudSave').hidden=!mayWrite()||result.data===null;
   cloudMessage(result.data===null?'共用資料庫尚未初始化':'已讀取雲端資料');
-  if(cloudRole==='admin') await loadQueue();
+  if(cloudRole==='admin') {
+    try {await Promise.all([loadNameList(),loadAudit(),loadQueue()]);}
+    catch(error) {cloudMessage('管理工具尚未載入：'+error.message);}
+  }
 }
 
 async function loadQueue() {
@@ -924,43 +1008,43 @@ function startCloud() {
     return;
   }
   $('accessPanel').hidden=false;
-  $('requestedRole').innerHTML=accessOptions('member');
-  if (location.hash.includes('access_token=')||location.hash.includes('error=')) {
-    const parameters=new URLSearchParams(location.hash.slice(1));
-    const message=parameters.has('error')?'驗證連結已失效或無法驗證，請確認信件後再試。':'如果 Email 已驗證，請登入後送出申請。';
-    history.replaceState(null,'',location.pathname+location.search);
-    accessMessage(message);
+  $('allowedRole').innerHTML=accessOptions('member');
+  function wireLogin(form,button,authenticate) {
+    $(form).onsubmit=async event=>{
+      event.preventDefault();
+      if(accessLoading) return;
+      accessLoading=true;
+      $(button).disabled=true;
+      accessMessage('正在登入…');
+      try {await authenticate();}
+      catch(error){accessMessage(error.code==='PGRST202'?'姓名登入功能尚未啟用，請聯絡管理員。':error.message);}
+      finally {accessLoading=false;$(button).disabled=false;}
+      if(api.hasSession()) await checkAccess();
+    };
   }
-  const authForm=$('authForm');
-  authForm.onsubmit=async event=>{
+  wireLogin('authForm','login',()=>{
+    const name=$('accountName').value.trim();
+    if(!name) throw new Error('請輸入同工姓名。');
+    return api.loginName(name,$('rememberDevice').checked);
+  });
+  wireLogin('adminAuthForm','adminLoginButton',async()=>{
+    await api.loginAdmin($('accountEmail').value.trim(),$('accountPassword').value);
+    $('accountPassword').value='';
+    $('adminEntrance').open=false;
+  });
+  $('nameAdminForm').onsubmit=event=>{
     event.preventDefault();
-    if (accessLoading) return;
-    const email=$('accountEmail').value.trim();
-    const password=$('accountPassword').value;
-    const signup=event.submitter?.id==='register';
-    accessLoading=true;
-    $('login').disabled=$('register').disabled=true;
-    try {
-      if(signup) {
-        await api.signup(email,password);
-        accessMessage('請到信箱完成 Email 驗證，再回來登入與申請。');
-      } else await api.login(email,password);
-      $('accountPassword').value='';
-    } catch(error){accessMessage('登入或註冊失敗：'+error.message);}
-    finally {accessLoading=false;$('login').disabled=$('register').disabled=false;}
-    if(!signup&&api.hasSession()) await checkAccess();
+    return cloudAction(async()=>{
+      await api.admin('save_name',{name:$('allowedName').value.trim(),role:$('allowedRole').value});
+      $('nameAdminForm').reset();
+      $('allowedRole').value='member';
+      await loadNameList();
+      cloudMessage('同工登入名單已更新。');
+    });
   };
-  $('accessRequest').onsubmit=async event=>{
-    event.preventDefault();
-    if (accessLoading) return;
-    accessLoading=true;
-    try {
-      await api.workspace('apply',{name:$('applicantName').value.trim(),role:$('requestedRole').value});
-      $('accessRequest').hidden=true;
-      accessMessage('已送出，等待管理員審核。');
-    } catch(error){accessMessage(error.message);}
-    finally{accessLoading=false;}
-  };
+  $('refreshNames').onclick=()=>cloudAction(loadNameList);
+  $('refreshAudit').onclick=()=>cloudAction(()=>loadAudit());
+  $('olderAudit').onclick=()=>cloudAction(()=>loadAudit(true));
   $('logout').onclick=async()=>{
     if(accessLoading||cloudBusy) return;
     if(cloudDirty&&!confirm('尚有未儲存的變更，登出前將下載草稿。繼續登出？'))return;
@@ -1005,8 +1089,14 @@ function startCloud() {
     event.preventDefault();
     event.returnValue='';
   });
+  if(location.hash.includes('access_token=')||new URL(location.href).searchParams.has('code')) {
+    history.replaceState(null,'',location.pathname);
+  }
   if(api.hasSession()) checkAccess();
-  else $('authForm').hidden=false;
+  else {
+    $('authForm').hidden=false;
+    $('adminEntrance').hidden=false;
+  }
   setInterval(()=>{if(api.hasSession()&&!document.hidden)checkAccess();},30000);
 }
 
