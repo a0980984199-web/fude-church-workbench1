@@ -1,12 +1,12 @@
-name: V16 isolated validation
+name: Workbench isolated validation
 on:
   push:
-    branches: [workbench-v16-rc1-20261229]
+    branches: [workbench-v16-rc1-20261229, workbench-v17-home-20261229]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: fude-v16-validation-${{ github.ref }}
+  group: fude-workbench-validation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   unit:
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/v16.test.cjs
+      - run: node --test tests/*.test.cjs
   isolated-validation:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

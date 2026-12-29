@@ -6,11 +6,13 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 import tempfile, shutil, json, io
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright, expect
 from pypdf import PdfReader
-from db_contract import ROOT, NAMES, issue, rpc, psql
+from db_contract import ROOT, NAMES, issue, rpc, psql, literal
 
-ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
+ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.js','fude-home.css','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
 FAKE='https://fude-fixture.supabase.co'
 MONTH='2099-01'
 DAY='2099-01-04'
@@ -74,6 +76,12 @@ def run_local(browser,base):
     p,errors=page_for(ctx)
     p.goto(base+'/local/')
     expect(p.locator('#workArea')).to_be_visible()
+    expect(p.locator('#home')).to_be_visible()
+    expect(p.locator('#homePreviewName')).to_be_visible()
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+2'), 'Mobile home overflows viewport'
+    p.locator('#homePreviewName').select_option('測試甲')
+    expect(p.locator('#homeContent')).to_contain_text('測試甲，平安')
+    tab(p,'schedule')
     set_date(p,'#month',MONTH)
     p.locator('#generate').click()
     expect(p.locator('#planStatus')).to_contain_text('缺班 0 格')
@@ -85,6 +93,12 @@ def run_local(browser,base):
     p.locator('#leavePerson').select_option(person['id'])
     p.locator('#replaceLeave').click()
     assert row.input_value()!=prior and row.input_value()!=''
+    tab(p,'home')
+    # Personal home can navigate to the correct quarter after an assignment.
+    expect(p.locator('#homeContent')).to_contain_text('下次服事')
+    p.locator('[data-home-action=schedule]').last.click()
+    expect(p.locator('#schedule')).to_be_visible()
+    assert p.locator('#month').input_value()=='2099-01'
     # Mobile page itself should stay within viewport; the wide roster scrolls inside its container.
     diagnostic=p.evaluate("""() => ({viewport:innerWidth,actual:document.documentElement.scrollWidth,
       overflow:[...document.querySelectorAll('body *')].filter(e=>!e.closest('.tablebox')&&e.getBoundingClientRect().right>innerWidth+2).map(e=>({tag:e.tagName,id:e.id,c:String(e.className).slice(0,70),right:e.getBoundingClientRect().right})).slice(0,20)})""")
@@ -139,10 +153,72 @@ def run_local(browser,base):
     ctx.close()
     print('PASS: mobile browser, schedule, leave, Excel download, worship, bulletin A5 PDF, meetings, calendar and local backup.')
 
+def prepare_home_fixture():
+    data=server_state()
+    today=datetime.now(ZoneInfo('Asia/Taipei')).date()
+    sunday=today+timedelta(days=(6-today.weekday())%7)
+    day=sunday.isoformat()
+    for role in ['staff','member']:
+        data['people'].append({'id':'home-'+role,'name':NAMES[role],'active':True,'roles':['r1','r9'],'group':'首頁測試小組','birthday':''})
+    data['weeks'][day]={'r1':[NAMES['staff']],'r9':[NAMES['member']]}
+    data['tasks'] += [{'id':'home-staff-task','title':'首頁個人待辦','owner':NAMES['staff'],'dept':'崇拜部','status':'待處理','due':(today-timedelta(days=1)).isoformat()},
+                      {'id':'home-other-task','title':'首頁其他同工待辦','owner':NAMES['deacon'],'dept':'行政','status':'待處理','due':day}]
+    data['calendarEvents']['home-fixture-event']={'id':'home-fixture-event','title':'首頁近期行程','date':(today+timedelta(days=2)).isoformat(),'endDate':(today+timedelta(days=2)).isoformat(),'allDay':True,'startTime':'','endTime':'','owner':NAMES['staff'],'place':'測試地點','notes':'內部備註','reminder':None,'tasks':{'home-event-task':{'id':'home-event-task','title':'首頁行程待辦','owner':NAMES['staff'],'due':day,'status':'待處理'}}}
+    q=f'{sunday.year}-Q{(sunday.month-1)//3+1}'
+    data['worshipPlans'][q]={'songs':[{'id':'home-song','title':'首頁歌單測試曲','type':'fast'}],'weeks':{day:{'fast':'home-song'}}}
+    data['bulletins'][day]={'title':'首頁本週證道','scripture':'測試經文','prayers':'內部代禱測試'}
+    psql("UPDATE fude_private.workspace SET data="+literal(json.dumps(data,ensure_ascii=False))+"::jsonb,version=version+1 WHERE id;")
+    return day
+
+def test_home_cloud(a,b,day):
+    before=psql('SELECT version FROM fude_private.workspace WHERE id;')
+    expect(a.locator('#home')).to_be_visible()
+    expect(a.locator('#homeContent')).to_contain_text(NAMES['staff']+'，平安')
+    expect(a.locator('#homeContent')).to_contain_text('首頁個人待辦')
+    expect(a.locator('#homeContent')).to_contain_text('首頁行程待辦')
+    expect(a.locator('#homeContent')).to_contain_text('首頁近期行程')
+    expect(a.locator('#homeContent')).to_contain_text('首頁歌單測試曲')
+    expect(a.locator('#homeContent')).to_contain_text('首頁本週證道')
+    expect(a.locator('#homeContent')).to_contain_text('首頁測試小組')
+    expect(a.locator('#homeContent')).not_to_contain_text('首頁其他同工待辦')
+    expect(a.locator('#homeContent')).not_to_contain_text('內部代禱測試')
+    expect(a.locator('#homePreviewName')).to_have_count(0)
+    expect(b.locator('#homeContent')).to_contain_text(NAMES['deacon']+'，平安')
+    expect(b.locator('#homeContent')).to_contain_text('首頁其他同工待辦')
+    expect(b.locator('#homeContent')).not_to_contain_text('首頁個人待辦')
+    assert a.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'Cloud mobile home overflow'
+    a.locator('[data-home-action=schedule]').last.click()
+    expect(a.locator('#schedule')).to_be_visible()
+    assert a.locator('#month').input_value()==day[:7]
+    expect(a.locator(f'tr[data-service-date="{day}"]')).to_have_class('home-highlight')
+    tab(a,'home')
+    a.locator('[data-home-action=worship]').click()
+    expect(a.locator('#worship')).to_be_visible();assert a.locator('#worshipMonth').input_value()==day[:7]
+    tab(a,'home')
+    a.locator('[data-home-action=bulletin]').click()
+    expect(a.locator('#bulletin')).to_be_visible();expect(a.locator('#bdate')).to_have_value(day)
+    expect(a.locator('#title')).to_have_value('首頁本週證道')
+    tab(a,'home')
+    a.locator('[data-home-action=calendar][data-home-id="home-fixture-event"]').first.click()
+    expect(a.locator('#calendar')).to_be_visible()
+    expect(a.locator('details[data-cal-item="home-fixture-event"]')).to_have_attribute('open','')
+    tab(a,'home')
+    a.locator('[data-home-action=meetings][data-home-id="home-staff-task"]').click()
+    expect(a.locator('#meetings')).to_be_visible()
+    expect(a.locator('#taskList')).to_contain_text('首頁個人待辦')
+    tab(a,'home')
+    a.locator('[data-home-action=refresh]').click()
+    expect(a.locator('#cloudStatus')).to_contain_text('已讀取雲端資料')
+    expect(a.locator('#home')).to_be_visible()
+    assert psql('SELECT version FROM fude_private.workspace WHERE id;')==before, 'Reading the home page must not save or mutate cloud data'
+    print('PASS: verified-identity personal home, exact-owner tasks, upcoming calendar, songs, bulletin, navigation, read-only refresh and mobile layout.')
+
 def run_cloud(browser,base):
+    home_day=prepare_home_fixture()
     c1=context(browser,base,mobile=True);c2=context(browser,base)
     a,ea=page_for(c1);b,eb=page_for(c2)
     login(a,base,'staff',True);login(b,base,'deacon')
+    test_home_cloud(a,b,home_day)
     tab(a,'bulletin');tab(b,'bulletin')
     set_date(a,'#bdate',DAY);set_date(b,'#bdate','2099-01-11')
     a.locator('#title').fill('雲端甲的證道')
@@ -178,12 +254,30 @@ def run_cloud(browser,base):
     # A fresh member session must have neither editable roster nor internal tabs.
     mctx=context(browser,base,mobile=True);m,em=page_for(mctx)
     login(m,base,'member')
+    expect(m.locator('#home')).to_be_visible()
+    expect(m.locator('#homeContent')).to_contain_text(NAMES['member']+'，平安')
+    expect(m.locator('#homeContent')).to_contain_text('證道')
+    for private_value in ['首頁個人待辦','首頁近期行程','首頁歌單測試曲','首頁本週證道','首頁測試小組']:
+        expect(m.locator('#homeContent')).not_to_contain_text(private_value)
+    expect(m.locator('#homePreviewName')).to_have_count(0)
+    m.evaluate("goHomeAction('bulletin','2099-01-04')")
+    expect(m.locator('#home')).to_be_visible()
     expect(m.locator('.tab[data-v="bulletin"]')).not_to_be_visible()
     expect(m.locator('#generate')).not_to_be_visible()
+    m.locator('[data-home-action=schedule]').last.click()
+    expect(m.locator('#schedule')).to_be_visible()
     assert m.locator('#table select').count()==0
     assert not em,em
     mctx.close()
-    print('PASS: real browser with isolated PostgreSQL RPC adapter; two-device merge, conflicting draft, remembered session, autosave, logout, member UI.')
+    lctx=context(browser,base,mobile=True);l,el=page_for(lctx)
+    login(l,base,'leader')
+    expect(l.locator('#home')).to_be_visible()
+    expect(l.locator('.tab[data-v="worship"]')).not_to_be_visible()
+    expect(l.locator('#homeContent')).not_to_contain_text('首頁近期行程')
+    expect(l.locator('#homeContent')).not_to_contain_text('首頁個人待辦')
+    assert not el,el
+    lctx.close()
+    print('PASS: real browser with isolated PostgreSQL RPC adapter; two-device merge, conflicting draft, remembered session, autosave, logout, member/leader home and permission gates.')
 
 def main():
     with tempfile.TemporaryDirectory(prefix='fude-ci-browser-') as temp:

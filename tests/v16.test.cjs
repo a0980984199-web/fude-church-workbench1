@@ -161,7 +161,7 @@ test('local-mode inline startup and real UI handler smoke test with a minimal sy
  for(const [,id] of markup.matchAll(/\sid="([^"]+)"/g))values.set(id,make());
  const document={getElementById:id=>values.get(id),querySelectorAll:()=>[],querySelector:()=>make(),addEventListener(){}};
  let n=0;const localStorage={getItem:()=>null,setItem(){n++}};
- const context={document,localStorage,structuredClone,Date,URL,Blob,Map,Set,Math,JSON,crypto:crypto.webcrypto,confirm:()=>true,alert:()=>{},prompt:()=>null,navigator:{},setTimeout,clearTimeout,console,addEventListener(){},FudePlanner:planner,FudeSync:sync,fudeApi:{configured:false,hasConfig:false}};
+ const context={document,localStorage,structuredClone,Date,URL,Blob,Map,Set,Math,JSON,crypto:crypto.webcrypto,confirm:()=>true,alert:()=>{},prompt:()=>null,navigator:{},setTimeout,clearTimeout,console,addEventListener(){},FudePlanner:planner,FudeSync:sync,FudeHome:require('../fude-home.js'),fudeApi:{configured:false,hasConfig:false}};
  context.window=context;
  vm.createContext(context);
  const code=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
