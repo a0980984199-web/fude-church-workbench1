@@ -86,7 +86,9 @@ def run_local(browser,base):
     p.locator('#replaceLeave').click()
     assert row.input_value()!=prior and row.input_value()!=''
     # Mobile page itself should stay within viewport; the wide roster scrolls inside its container.
-    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth+2"),'Mobile schedule overflows page'
+    diagnostic=p.evaluate("""() => ({viewport:innerWidth,actual:document.documentElement.scrollWidth,
+      overflow:[...document.querySelectorAll('body *')].filter(e=>!e.closest('.tablebox')&&e.getBoundingClientRect().right>innerWidth+2).map(e=>({tag:e.tagName,id:e.id,c:String(e.className).slice(0,70),right:e.getBoundingClientRect().right})).slice(0,20)})""")
+    assert diagnostic['actual']<=diagnostic['viewport']+2, f'Mobile schedule overflows page: {diagnostic}' 
     with p.expect_download() as dl: p.locator('#quarterCsv').click()
     assert dl.value.suggested_filename.endswith('.xls')
     tab(p,'worship')

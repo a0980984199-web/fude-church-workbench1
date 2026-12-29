@@ -142,7 +142,25 @@ body{font-size:17px}.muted{font-size:15px;color:#586960}.card h2{font-size:21px}
 
 .month-theme-row th{background:#e8efe6;color:#536f61;white-space:nowrap}.month-theme-row td{background:#f6f8f4}.theme-input{width:100%;min-width:200px}.song-pool{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}.song-category{background:#f7f5ef;border:1px solid #e9e4dc;border-radius:10px;padding:11px}.song-category>b{display:block;color:#536f61;margin-bottom:8px}.song-chip{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid #e2e8df;border-radius:18px;padding:5px 9px;margin:3px;font-size:14px}.song-chip button{border:0;background:transparent;color:#a65e55;font-size:18px;line-height:1;cursor:pointer}.song-category button:disabled{display:none}#songTable{min-width:720px}#songTable th,#songTable td{text-align:center}#songTable td select{min-width:130px}.month-theme-row td input:disabled{border:0;background:transparent;color:#536f61;font-weight:700}
 
-select[aria-invalid="true"]{border-color:#b05b4e;background:#fff1e9}#planIssues{padding:8px 12px;margin:8px 0;border:1px solid #e3c1aa;border-radius:10px;background:#fff8ef}#planIssueList{font-size:13px;max-height:220px;overflow:auto}#planStatus,#songStatus{margin:8px 0}</style><link rel="stylesheet" href="./church-calendar.css"><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v16・同工共用工作台</span></header>
+select[aria-invalid="true"]{border-color:#b05b4e;background:#fff1e9}#planIssues{padding:8px 12px;margin:8px 0;border:1px solid #e3c1aa;border-radius:10px;background:#fff8ef}#planIssueList{font-size:13px;max-height:220px;overflow:auto}#planStatus,#songStatus{margin:8px 0}
+/* RC2: bound the page to the device; wide quarterly tables scroll in their own region. */
+@media screen and (max-width:800px){
+ .wrap,.access-shell,.view,.grid,.grid>*,.card,.tablebox{min-width:0;max-width:100%}
+ .tablebox{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+ .leave-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .leave-controls>*{min-width:0;width:100%;max-width:100%}
+ .row>*{min-width:0;max-width:100%}
+ header>div{min-width:0;overflow-wrap:anywhere}
+ header span{max-width:40%;overflow-wrap:anywhere;text-align:right}
+ #schedule .row .btn{white-space:normal}
+}
+@media screen and (max-width:420px){
+ .leave-controls{grid-template-columns:minmax(0,1fr)}
+ .leave-controls .btn{width:100%}
+ .access-form label{min-width:0;max-width:100%;width:100%}
+ .access-form .input{width:100%;min-width:0}
+}
+</style><link rel="stylesheet" href="./church-calendar.css"><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v16・同工共用工作台</span></header>
 <div class="access-shell" id="accessPanel" hidden>
   <section class="card">
     <div class="row spread"><h2 id="accessTitle">同工登入與權限申請</h2><div class="row">
