@@ -1,7 +1,7 @@
 {
-  "name": "福德同工｜主日服事與週報",
+  "name": "福德同工｜教會工作台",
   "short_name": "福德同工",
-  "description": "福德浸信會主日服事排班與週報工作台",
+  "description": "福德浸信會個人服事、主日輪值與教會行政工作台",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",

@@ -459,6 +459,7 @@ window.createChurchCalendar = function createChurchCalendar({ state, canEdit, sa
 
   return {
     render,
+    openEvent(id) { if(canEdit()&&Object.hasOwn(events(),id))showEvent(events()[id]); },
     reset() {
       if (dialog.open) dialog.close();
       editingID = '';
