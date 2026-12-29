@@ -1,5 +1,5 @@
 """Execute the exact migration in an isolated PostgreSQL DB; no production credentials."""
-import os, subprocess, json, pathlib, re
+import os, subprocess, json, pathlib, re, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
@@ -122,5 +122,16 @@ def main():
     # Reapplication after migration is intentionally refused, preventing accidental repeated cutover.
     assert 'differs from reviewed baseline' in psql(file=ROOT/'migrations/001-v16-device-enrollment.sql',expect_error=True)
     print('PASS: PostgreSQL migration, legacy invalidation, invitation lifecycle, 5-role read/save scope, conflicts, audit and revocation.')
+    # Rehearse a full backup/restore against a second synthetic database on the same isolated server.
+    guard()
+    with tempfile.TemporaryDirectory(prefix='fude-db-recovery-') as temp:
+        dump=pathlib.Path(temp)/'fixture.dump'
+        subprocess.run(['pg_dump','--format=custom','--file',str(dump)],check=True,timeout=60,capture_output=True)
+        psql('CREATE DATABASE fude_ci_restore;')
+        subprocess.run(['pg_restore','--exit-on-error','--dbname=fude_ci_restore',str(dump)],check=True,timeout=60,capture_output=True)
+        query='SELECT jsonb_build_object(\'data\',data,\'version\',version,\'audit\',(SELECT count(*) FROM fude_private.workspace_audit))::text FROM fude_private.workspace WHERE id;'
+        restored=subprocess.run(['psql','-X','-q','-A','-t','-v','ON_ERROR_STOP=1','-d','fude_ci_restore'],input=query,text=True,capture_output=True,check=True,timeout=30).stdout.strip()
+        assert json.loads(restored)==json.loads(psql(query))
+    print('PASS: synthetic full database dump and restore, workspace version, content and audit count verified.')
 
 if __name__=='__main__': main()
