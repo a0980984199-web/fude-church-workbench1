@@ -7,6 +7,7 @@
   let session;
   try {session=JSON.parse(sessionStorage.getItem(storageKey));} catch {}
   let refreshing;
+  let enrollmentVerified=false;
   const nameKey='fude-name-session:'+url+':'+new URL('./',location.href).pathname;
   function readName(storage) {
     try {return JSON.parse(storage.getItem(nameKey));} catch {return null;}
@@ -16,13 +17,30 @@
   function clearName() {
     for(const storage of [sessionStorage,localStorage]) {
       try {
-        if(readName(storage)?.token===nameSession?.token) storage.removeItem(nameKey);
+        storage.removeItem(nameKey);
       } catch {}
     }
     nameSession=null;
   }
   function nameAccess(action,payload={},accessToken) {
     return request('/rest/v1/rpc/fude_name_access',{action,payload},accessToken);
+  }
+  async function securityReady(force=false) {
+    if(enrollmentVerified&&!force)return true;
+    enrollmentVerified=false;
+    try{
+      const status=await nameAccess('security_status');
+      enrollmentVerified=status?.inviteRequired===true&&status.version===16;
+      return enrollmentVerified;
+    }catch(error){
+      if([401,403,404].includes(error.status)||['42501','PGRST202'].includes(error.code))return false;
+      throw error;
+    }
+  }
+  async function requireEnrollment(force=false) {
+    if(!await securityReady(force)){
+      throw Object.assign(new Error('安全登入升級尚未完成。請聯絡管理員；舊版姓名登入不再用於此版本。'),{status:403});
+    }
   }
   async function request(path, data, accessToken) {
     if(!configured) throw new Error('請先設定教會的 Supabase 專案。');
@@ -65,29 +83,33 @@
     hasConfig:Boolean(url||key),
     hasSession:()=>Boolean(session||nameSession),
     isNameSession:()=>Boolean(nameSession&&!session),
-    async loginName(name,remember) {
-      const data=await nameAccess('open',{name,remember});
+    securityReady,
+    async loginName(name,remember,invite) {
+      await requireEnrollment(true);
+      const data=await nameAccess('open',{name,remember,invite:String(invite||'').trim().toLowerCase()});
       if(!data?.token) throw new Error('沒有收到登入資料，請再試一次。');
+      clearName();
       nameSession={token:data.token,name:data.name};
       try {(remember?localStorage:sessionStorage).setItem(nameKey,JSON.stringify(nameSession));}
       catch {}
     },
     async loginAdmin(email,password) {
-      keep(await request('/auth/v1/token?grant_type=password',{email,password}));
+      const data=await request('/auth/v1/token?grant_type=password',{email,password});
+      clearName();keep(data);
     },
     async logout() {
       if(nameSession&&!session) {
         try {await nameAccess('logout',{token:nameSession.token});} finally {clearName();}
         return;
       }
-      try {if(session) await request('/auth/v1/logout?scope=local',{},await token());} finally {keep(null);}
+      try {if(session) await request('/auth/v1/logout?scope=local',{},await token());} finally {keep(null);clearName();}
     },
     async admin(action,payload={}) {
       return nameAccess(action,payload,await token());
     },
     async workspace(action,payload={}) {
       if(nameSession&&!session) {
-        try {return await nameAccess(action,{...payload,token:nameSession.token});}
+        try {await requireEnrollment(action==='status');return await nameAccess(action,{...payload,token:nameSession.token});}
         catch(error) {
           if(action==='status'&&(error.status===401||error.status===403||error.code==='42501')) clearName();
           throw error;

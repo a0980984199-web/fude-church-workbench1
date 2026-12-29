@@ -1,0 +1,58 @@
+name: V16 isolated validation
+on:
+  push:
+    branches: [workbench-v16-rc1-20261229]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fude-v16-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/v16.test.cjs
+  isolated-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic-fixture-only
+          POSTGRES_DB: fude_ci_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d fude_ci_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: synthetic-fixture-only
+      PGDATABASE: fude_ci_fixture
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test PostgreSQL migration and roles
+        run: python3 tests/db_contract.py
+      - name: Install isolated browser test dependencies
+        run: |
+          python3 -m venv /tmp/fude-ci-venv
+          /tmp/fude-ci-venv/bin/pip install playwright==1.51.0 pypdf==5.4.0
+          /tmp/fude-ci-venv/bin/playwright install --with-deps chromium
+      - name: Browser and two-device verification
+        run: /tmp/fude-ci-venv/bin/python tests/browser_contract.py
