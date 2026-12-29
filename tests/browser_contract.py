@@ -1,0 +1,205 @@
+"""Browser tests using a localhost static copy and synthetic Postgres RPC adapter.
+The live config is never copied; all non-local requests except the fake RPC route are blocked.
+"""
+from pathlib import Path
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+import tempfile, shutil, json, io
+from playwright.sync_api import sync_playwright, expect
+from pypdf import PdfReader
+from db_contract import ROOT, NAMES, issue, rpc, psql
+
+ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
+FAKE='https://fude-fixture.supabase.co'
+MONTH='2099-01'
+DAY='2099-01-04'
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self,*args): pass
+
+def tab(page, name):
+    page.locator(f'.tab[data-v="{name}"]').click()
+
+def set_date(page, selector, value):
+    page.locator(selector).fill(value)
+    page.locator(selector).dispatch_event('change')
+
+def context(browser, base, mobile=False):
+    options={'viewport':{'width':390,'height':844} if mobile else {'width':1280,'height':900},'timezone_id':'Asia/Taipei','locale':'zh-TW','service_workers':'block','accept_downloads':True}
+    ctx=browser.new_context(**options)
+    def route_handler(route):
+        req=route.request
+        if req.url.startswith(base+'/'):
+            return route.continue_()
+        if req.url==FAKE+'/rest/v1/rpc/fude_name_access':
+            headers={'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'apikey,content-type,authorization','content-type':'application/json'}
+            if req.method=='OPTIONS':
+                return route.fulfill(status=204,headers=headers,body='')
+            data=req.post_data_json
+            try:
+                result=rpc(data['action'],data.get('payload',{}))
+                return route.fulfill(status=200,headers=headers,body=json.dumps(result,ensure_ascii=False))
+            except AssertionError:
+                return route.fulfill(status=403,headers=headers,body=json.dumps({'code':'42501','message':'Fixture request denied'}))
+        route.abort()
+    ctx.route('**/*',route_handler)
+    return ctx
+
+def page_for(ctx):
+    page=ctx.new_page(); errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('dialog',lambda d:d.accept())
+    return page,errors
+
+def login(page, base, role, remember=False):
+    page.goto(base+'/cloud/')
+    page.locator('#accountName').fill(NAMES[role])
+    page.locator('#inviteCode').fill(issue(NAMES[role]))
+    if remember: page.locator('#rememberDevice').check()
+    page.locator('#login').click()
+    expect(page.locator('#workArea')).to_be_visible(timeout=15000)
+    expect(page.locator('#accessStatus')).to_contain_text('已登入')
+    expect(page.locator('#inviteCode')).to_have_value('')
+    if role!='member': page.locator('#autoSaveEnabled').uncheck()
+
+def server_state():
+    return json.loads(psql('SELECT data::text FROM fude_private.workspace WHERE id;'))
+
+def run_local(browser,base):
+    ctx=context(browser,base,mobile=True)
+    fixture=server_state()
+    fixture['weeks']={};fixture['bulletins']={};fixture['worshipPlans']={}
+    ctx.add_init_script("if(!localStorage.getItem('fude-v1'))localStorage.setItem('fude-v1',"+json.dumps(json.dumps(fixture,ensure_ascii=False),ensure_ascii=False)+");")
+    p,errors=page_for(ctx)
+    p.goto(base+'/local/')
+    expect(p.locator('#workArea')).to_be_visible()
+    set_date(p,'#month',MONTH)
+    p.locator('#generate').click()
+    expect(p.locator('#planStatus')).to_contain_text('缺班 0 格')
+    row=p.locator(f'select[data-day="{DAY}"][data-r="r1"]')
+    prior=row.input_value()
+    assert prior
+    p.locator('#leaveDate').fill(DAY)
+    person=next(x for x in fixture['people'] if x['name']==prior)
+    p.locator('#leavePerson').select_option(person['id'])
+    p.locator('#replaceLeave').click()
+    assert row.input_value()!=prior and row.input_value()!=''
+    # Mobile page itself should stay within viewport; the wide roster scrolls inside its container.
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth+2"),'Mobile schedule overflows page'
+    with p.expect_download() as dl: p.locator('#quarterCsv').click()
+    assert dl.value.suggested_filename.endswith('.xls')
+    tab(p,'worship')
+    for kind,title in [('fast','測試快歌'),('taiwanese','測試台語'),('slow','測試慢歌一'),('slow','測試慢歌二')]:
+        p.locator('#songType').select_option(kind);p.locator('#songName').fill(title);p.locator('#addSong').click()
+    p.locator('#autoSongs').click()
+    expect(p.locator('#songStatus')).to_contain_text('0 個空位')
+    for row in p.locator('#songTable tbody tr').all():
+        assert row.locator('[data-song-slot="slow1"]').input_value()!=row.locator('[data-song-slot="slow2"]').input_value()
+    tab(p,'bulletin')
+    set_date(p,'#bdate',DAY)
+    p.locator('#title').fill('測試證道')
+    p.locator('#closingPrayer').fill('測試禱告')
+    p.locator('#notes').fill('測試筆記\n第二行')
+    p.locator('#announcements').fill('\n'.join('測試公告 '+str(i) for i in range(16)))
+    p.locator('#photoX').focus();p.locator('#photoX').press('Home')
+    stored=p.evaluate("JSON.parse(localStorage.getItem('fude-v1'))")
+    assert stored['bulletins'][DAY]['photoX']==0
+    expect(p.locator('#preview .bulletin-page')).to_have_count(4)
+    # Actual generated Chromium PDF page count and dimensions (not physical paper).
+    p.evaluate("window.print=()=>{}")
+    p.locator('#print').click()
+    pdf=PdfReader(io.BytesIO(p.pdf(prefer_css_page_size=True,print_background=True)))
+    assert len(pdf.pages)==4, f'Expected four A5 pages, got {len(pdf.pages)}'
+    for page in pdf.pages:
+        assert abs(float(page.mediabox.width)-419.53)<3 and abs(float(page.mediabox.height)-595.28)<3
+    p.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    tab(p,'meetings')
+    p.locator('#meetingDate').fill(DAY);p.locator('#meetingTitle').fill('測試會議');p.locator('#saveMeeting').click()
+    p.locator('#taskTitle').fill('測試待辦');p.locator('#addTask').click()
+    expect(p.locator('#taskList')).to_contain_text('測試待辦')
+    tab(p,'calendar')
+    p.locator('#calendarNew').click()
+    p.locator('#calendarForm [name=title]').fill('測試行事曆')
+    p.locator('#calendarForm [name=date]').fill(DAY)
+    p.locator('#calendarForm [name=allDay]').check()
+    p.locator('#calendarForm button[type=submit]').click()
+    expect(p.locator('#calendarDialog')).not_to_be_visible()
+    assert any(x['title']=='測試行事曆' for x in p.evaluate("JSON.parse(localStorage.getItem('fude-v1')).calendarEvents").values())
+    # Browser-level local recovery via reload and downloadable JSON data.
+    p.reload();expect(p.locator('#workArea')).to_be_visible()
+    tab(p,'bulletin');set_date(p,'#bdate',DAY)
+    expect(p.locator('#title')).to_have_value('測試證道')
+    with p.expect_download() as dl: p.locator('#localBackup').click()
+    backup=json.loads(Path(dl.value.path()).read_text())
+    assert backup['format']=='fude-workbench-backup-v1' and backup['data']['bulletins'][DAY]['photoX']==0
+    assert not errors,errors
+    ctx.close()
+    print('PASS: mobile browser, schedule, leave, Excel download, worship, bulletin A5 PDF, meetings, calendar and local backup.')
+
+def run_cloud(browser,base):
+    c1=context(browser,base,mobile=True);c2=context(browser,base)
+    a,ea=page_for(c1);b,eb=page_for(c2)
+    login(a,base,'staff',True);login(b,base,'deacon')
+    tab(a,'bulletin');tab(b,'bulletin')
+    set_date(a,'#bdate',DAY);set_date(b,'#bdate','2099-01-11')
+    a.locator('#title').fill('雲端甲的證道')
+    b.locator('#title').fill('雲端乙的證道')
+    a.locator('#cloudSave').click()
+    expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端')
+    b.locator('#cloudSave').click()
+    expect(b.locator('#cloudStatus')).to_contain_text('已儲存到雲端')
+    data=server_state()
+    assert data['bulletins'][DAY]['title']=='雲端甲的證道'
+    assert data['bulletins']['2099-01-11']['title']=='雲端乙的證道'
+    # Reload A to get B's revision, then both edit the same field.
+    a.locator('#cloudReload').click();expect(a.locator('#cloudStatus')).to_contain_text('已讀取雲端資料')
+    set_date(a,'#bdate',DAY);set_date(b,'#bdate',DAY)
+    a.locator('#title').fill('同欄位甲');b.locator('#title').fill('同欄位乙')
+    a.locator('#cloudSave').click();expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端')
+    b.locator('#cloudSave').click();expect(b.locator('#saveCollision')).to_be_visible()
+    assert server_state()['bulletins'][DAY]['title']=='同欄位甲'
+    with b.expect_download() as dl:b.locator('#cloudBackup').click()
+    assert json.loads(Path(dl.value.path()).read_text())['data']['bulletins'][DAY]['title']=='同欄位乙'
+    # Remembered session still works after reload, even though invitation was consumed.
+    a.reload();expect(a.locator('#workArea')).to_be_visible(timeout=15000)
+    tab(a,'bulletin');set_date(a,'#bdate',DAY)
+    expect(a.locator('#title')).to_have_value('同欄位甲')
+    # Automatic saving on user interaction.
+    a.locator('#autoSaveEnabled').check()
+    a.locator('#title').fill('自動儲存測試')
+    expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端',timeout=15000)
+    assert server_state()['bulletins'][DAY]['title']=='自動儲存測試'
+    a.locator('#logout').click();expect(a.locator('#authForm')).to_be_visible()
+    assert not ea and not eb,(ea,eb)
+    c1.close();c2.close()
+    # A fresh member session must have neither editable roster nor internal tabs.
+    mctx=context(browser,base,mobile=True);m,em=page_for(mctx)
+    login(m,base,'member')
+    expect(m.locator('.tab[data-v="bulletin"]')).not_to_be_visible()
+    expect(m.locator('#generate')).not_to_be_visible()
+    assert m.locator('#table select').count()==0
+    assert not em,em
+    mctx.close()
+    print('PASS: real browser with isolated PostgreSQL RPC adapter; two-device merge, conflicting draft, remembered session, autosave, logout, member UI.')
+
+def main():
+    with tempfile.TemporaryDirectory(prefix='fude-ci-browser-') as temp:
+        temp=Path(temp)
+        for mode in ('local','cloud'):
+            target=temp/mode;target.mkdir()
+            for asset in ASSETS: shutil.copy2(ROOT/asset,target/asset)
+            config={'projectUrl':FAKE,'publishableKey':'sb_publishable_fixture_only'} if mode=='cloud' else {'projectUrl':'','publishableKey':''}
+            (target/'fude-config.js').write_text('window.FUDE_CONFIG='+json.dumps(config)+';')
+        server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=temp))
+        thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+        try:
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch(headless=True)
+                try:
+                    base=f'http://127.0.0.1:{server.server_port}'
+                    run_local(browser,base);run_cloud(browser,base)
+                finally: browser.close()
+        finally: server.shutdown();server.server_close()
+
+if __name__=='__main__':main()

@@ -171,3 +171,13 @@ test('local-mode inline startup and real UI handler smoke test with a minimal sy
  const sample=vm.runInContext(`d=normalizeState({roles:[{id:'rA',name:'A',active:true,count:1},{id:'rB',name:'B',active:true,count:1}],people:[{id:'a',name:'甲',active:true,roles:['rA','rB']},{id:'b',name:'乙',active:true,roles:['rA']}],weeks:{},bulletins:{}});$('month').value='2099-01';$('generate').onclick();JSON.stringify(d.weeks)`,context);
  assert(Object.values(JSON.parse(sample)).every(w=>w.rA[0]==='乙'&&w.rB[0]==='甲'));assert(n>0);
 });
+test('bulletin cover crop preserves both zero and maximum positions',()=>{
+ const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+ const snippet=html.slice(html.indexOf("let coverPhoto=''"),html.indexOf('function preview()'));
+ const values={photoX:{value:'0'},photoY:{value:'100'},photoScale:{value:'100'}};
+ const ctx={$:name=>values[name]||{value:''}};
+ vm.createContext(ctx);vm.runInContext(snippet,ctx);
+ const result=ctx.form();
+ assert.equal(result.photoX,0);assert.equal(result.photoY,100);
+ values.photoX.value='100';values.photoY.value='0';assert.equal(ctx.form().photoX,100);assert.equal(ctx.form().photoY,0);
+});
