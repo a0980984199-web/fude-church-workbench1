@@ -1,5 +1,5 @@
-const CACHE = 'fude-workbench-release-v16';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon.svg', './bulletin-photo.jpg', './fude-config.js', './fude-api.js', './progress.html', './church-calendar.js', './church-calendar.css'];
+const CACHE = 'fude-workbench-release-v26-compat-1';
+const CORE = ['./fude-home.js','./fude-home.css','./fude-nav.js','./fude-nav.css','./fude-display.js','./fude-display.css','./morning.svg','./', './index.html', './manifest.webmanifest', './icon.svg', './bulletin-photo.jpg', './fude-config.js', './fude-api.js', './progress.html', './church-calendar.js', './church-calendar.css'];
 const PDF_MODULES = ['./pdf.min.mjs', './pdf.worker.min.mjs', './pdf-assets.mjs'];
 
 self.addEventListener('install', event => {

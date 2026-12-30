@@ -1,0 +1,13 @@
+name: Production compatibility
+on:
+  push:
+    branches: [release-v26-compat]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m venv /tmp/qa && /tmp/qa/bin/pip install playwright
+      - run: /tmp/qa/bin/python check_release.py
