@@ -1,7 +1,7 @@
 name: Workbench isolated validation
 on:
   push:
-    branches: [workbench-v16-rc1-20261229, workbench-v17-home-20261229, workbench-v18-readiness-20261230, workbench-v19-access-20261230, workbench-v20-audit-20261230, workbench-v21-documents-20261230, workbench-v22-design-20261230]
+    branches: [workbench-v16-rc1-20261229, workbench-v17-home-20261229, workbench-v18-readiness-20261230, workbench-v19-access-20261230, workbench-v20-audit-20261230, workbench-v21-documents-20261230, workbench-v22-design-20261230, workbench-v22-cloud-qa-20261230]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
       - run: node --test tests/*.test.cjs
   isolated-validation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -54,5 +54,12 @@ jobs:
           python3 -m venv /tmp/fude-ci-venv
           /tmp/fude-ci-venv/bin/pip install playwright==1.51.0 pypdf==5.4.0
           /tmp/fude-ci-venv/bin/playwright install --with-deps chromium
-      - name: Browser and two-device verification
+      - name: Start loopback PostgREST HTTP fixture
+        run: bash tests/postgrest-fixture.sh
+      - name: Browser and two-device HTTP verification
+        env:
+          FUDE_TEST_POSTGREST: '1'
         run: /tmp/fude-ci-venv/bin/python tests/browser_contract.py
+      - name: Stop HTTP fixture
+        if: always()
+        run: docker stop fude-ci-postgrest || true

@@ -5,11 +5,13 @@ from pathlib import Path
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
-import tempfile, shutil, json, io, os, zipfile
+import tempfile, shutil, json, io, os, zipfile, subprocess
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 from playwright.sync_api import sync_playwright, expect
 from pypdf import PdfReader
 from db_contract import ROOT, NAMES, issue, rpc, psql, literal
@@ -18,6 +20,17 @@ ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.j
 FAKE='https://fude-fixture.supabase.co'
 MONTH='2099-01'
 DAY='2099-01-04'
+POSTGREST='http://127.0.0.1:3080/rpc/fude_name_access'
+REAL_HTTP=os.environ.get('FUDE_TEST_POSTGREST')=='1'
+def postgrest_request(payload):
+    # Only the dedicated loopback service. No live Supabase endpoints or keys.
+    request=Request(POSTGREST,data=json.dumps(payload,ensure_ascii=False).encode(),headers={'Content-Type':'application/json'},method='POST')
+    try:
+        with urlopen(request,timeout=8) as response:
+            return response.status,response.read()
+    except HTTPError as error:
+        return error.code,error.read()
+
 
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
@@ -29,7 +42,7 @@ def set_date(page, selector, value):
     page.locator(selector).fill(value)
     page.locator(selector).dispatch_event('change')
 
-def context(browser, base, mobile=False):
+def context(browser, base, mobile=False, faults=None):
     options={'viewport':{'width':390,'height':844} if mobile else {'width':1280,'height':900},'timezone_id':'Asia/Taipei','locale':'zh-TW','service_workers':'block','accept_downloads':True}
     ctx=browser.new_context(**options)
     def route_handler(route):
@@ -41,11 +54,22 @@ def context(browser, base, mobile=False):
             if req.method=='OPTIONS':
                 return route.fulfill(status=204,headers=headers,body='')
             data=req.post_data_json
-            try:
-                result=rpc(data['action'],data.get('payload',{}))
-                return route.fulfill(status=200,headers=headers,body=json.dumps(result,ensure_ascii=False))
-            except AssertionError:
-                return route.fulfill(status=403,headers=headers,body=json.dumps({'code':'42501','message':'Fixture request denied'}))
+            fault=faults.pop('next_save',None) if faults is not None and data['action']=='save' else None
+            if fault=='before':
+                return route.abort('internetdisconnected')
+            if REAL_HTTP:
+                code,body=postgrest_request(data)
+            else:
+                try:
+                    result=rpc(data['action'],data.get('payload',{}))
+                    code,body=200,json.dumps(result,ensure_ascii=False).encode()
+                except AssertionError:
+                    code,body=403,json.dumps({'code':'42501','message':'Fixture request denied'}).encode()
+            if fault=='after':
+                assert code==200
+                return route.abort('connectionreset')
+            headers['content-type']='application/json'
+            return route.fulfill(status=code,headers=headers,body=body)
         route.abort()
     ctx.route('**/*',route_handler)
     return ctx
@@ -446,7 +470,120 @@ def run_cloud(browser,base):
     expect(l.locator('#homeContent')).not_to_contain_text('首頁個人待辦')
     assert not el,el
     lctx.close()
-    print('PASS: real browser with isolated PostgreSQL RPC adapter; two-device merge, conflicting draft, remembered session, autosave, logout, member/leader home and permission gates.')
+    print('PASS: real browser with '+('isolated PostgREST HTTP API' if REAL_HTTP else 'isolated PostgreSQL RPC adapter')+'; two-device merge, conflicting draft, remembered session, autosave, logout, member/leader home and permission gates.')
+
+def run_resilience(browser,base):
+    publish_day='2099-02-01'
+    outage_day='2099-02-08'
+    faults={}
+    a_ctx=context(browser,base,mobile=True,faults=faults)
+    b_ctx=context(browser,base)
+    a,errors_a=page_for(a_ctx);b,errors_b=page_for(b_ctx)
+    login(a,base,'staff',True);login(b,base,'deacon')
+    tab(a,'bulletin');set_date(a,'#bdate',publish_day)
+    a.locator('#title').fill('雲端定稿測試')
+    a.locator('#scripture').fill('測試經文')
+    a.locator('#cloudSave').click()
+    expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端')
+    b.locator('#cloudReload').click()
+    expect(b.locator('#cloudStatus')).to_contain_text('已讀取雲端資料')
+    tab(b,'bulletin');set_date(b,'#bdate',publish_day)
+    b.locator('#title').fill('另一同工尚未同步的修改')
+    a.locator('#finalizeBulletin').click()
+    expect(a.locator('#bulletinStatus')).to_contain_text('已定稿')
+    a.locator('#cloudSave').click()
+    expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端')
+    frozen=server_state()['bulletins'][publish_day]
+    assert frozen['publication']['schema']==1
+    b.locator('#cloudSave').click()
+    expect(b.locator('#saveCollision')).to_be_visible()
+    assert server_state()['bulletins'][publish_day]==frozen
+    with b.expect_download() as dl: b.locator('#cloudBackup').click()
+    assert json.loads(Path(dl.value.path()).read_text())['data']['bulletins'][publish_day]['title']=='另一同工尚未同步的修改'
+    b.locator('#cloudReload').click()
+    expect(b.locator('#cloudStatus')).to_contain_text('已讀取雲端資料')
+    set_date(b,'#bdate',publish_day)
+    expect(b.locator('#title')).to_be_disabled()
+    old_view=b.locator('#preview').inner_text()
+    # A subsequent schedule/theme edit must not rewrite the archived bulletin.
+    tab(a,'schedule');set_date(a,'#month','2099-02')
+    a.locator('[data-theme="2099-02"]').fill('定稿後新的月主題')
+    a.locator('[data-theme="2099-02"]').press('Tab')
+    a.locator('#cloudSave').click()
+    expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端')
+    b.locator('#cloudReload').click()
+    expect(b.locator('#cloudStatus')).to_contain_text('已讀取雲端資料')
+    set_date(b,'#bdate',publish_day)
+    expect(b.locator('#bulletinStatus')).to_contain_text('已與定稿不同')
+    assert b.locator('#preview').inner_text()==old_view
+    assert server_state()['bulletins'][publish_day]==frozen
+    # Disconnect before a save reaches the server; safe retry must preserve the draft.
+    tab(a,'bulletin');set_date(a,'#bdate',outage_day)
+    a.locator('#title').fill('網路中斷前的草稿')
+    before=server_state()
+    faults['next_save']='before'
+    a.locator('#cloudSave').click()
+    expect(a.locator('#cloudStatus')).to_contain_text('未同步')
+    expect(a.locator('#cloudStatus')).to_have_attribute('data-sync-state','attention')
+    assert server_state()==before
+    expect(a.locator('#title')).to_have_value('網路中斷前的草稿')
+    assert a.evaluate("Boolean(sessionStorage.getItem('fude-tab-draft-v20'))")
+    a.locator('#cloudSave').click()
+    expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端')
+    assert server_state()['bulletins'][outage_day]['title']=='網路中斷前的草稿'
+    # The server commits, but the browser never receives the success response.
+    a.locator('#title').fill('伺服器已儲存但回應遺失')
+    faults['next_save']='after'
+    a.locator('#cloudSave').click()
+    expect(a.locator('#cloudStatus')).to_contain_text('未同步')
+    committed=server_state()
+    assert committed['bulletins'][outage_day]['title']=='伺服器已儲存但回應遺失'
+    a.locator('#cloudSave').click()
+    expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端')
+    assert server_state()==committed
+    assert not a.evaluate("Boolean(sessionStorage.getItem('fude-tab-draft-v20'))")
+    assert server_state()['bulletins'][publish_day]==frozen
+    # The finalized archive is also absent from a restricted-role server payload.
+    from db_contract import enroll
+    if REAL_HTTP:
+        for role in ('member','leader'):
+            token=enroll(NAMES[role])
+            code,body=postgrest_request({'action':'read','payload':{'token':token}})
+            assert code==200
+            result=json.loads(body)
+            assert 'bulletins' not in result['data']
+            attempt={'action':'save','payload':{'token':token,'expectedRole':role,'version':result['version'],'data':{'weeks':result['data']['weeks'],'bulletins':{publish_day:{'title':'越權覆蓋'}}}}}
+            code,body=postgrest_request(attempt)
+            if role=='member':
+                assert code in (401,403), (code,body)
+            else:
+                assert code==200
+            assert server_state()['bulletins'][publish_day]==frozen
+    if REAL_HTTP:
+        code,body=postgrest_request({'action':'read','payload':{'token':'0'*64}})
+        assert code in (401,403), (code,body)
+    assert not errors_a and not errors_b,(errors_a,errors_b)
+    a_ctx.close();b_ctx.close()
+    print('PASS: finalized archive across devices, stale edit rejection, frozen theme, offline before save, lost acknowledgement after commit, retry, restricted RPC reads/writes.')
+
+
+def verify_posttest_restore():
+    from db_contract import guard
+    guard()
+    # A second backup/restore rehearsal *after* cloud edits and publication.
+    # This tests the finalized context, not only the initial V15 fixture.
+    query="""SELECT jsonb_build_object('data',data,'version',version,'audit',(SELECT count(*) FROM fude_private.workspace_audit))::text FROM fude_private.workspace WHERE id;"""
+    original=json.loads(psql(query))
+    assert original['data']['bulletins']['2099-02-01']['publication']['schema']==1
+    with tempfile.TemporaryDirectory(prefix='fude-ci-posttest-restore-') as temp:
+        dump=Path(temp)/'posttest.dump'
+        subprocess.run(['pg_dump','--format=custom','--file',str(dump)],check=True,timeout=60,capture_output=True)
+        psql('CREATE DATABASE fude_ci_posttest_restore;')
+        subprocess.run(['pg_restore','--exit-on-error','--dbname=fude_ci_posttest_restore',str(dump)],check=True,timeout=60,capture_output=True)
+        restored=subprocess.run(['psql','-X','-q','-A','-t','-v','ON_ERROR_STOP=1','-d','fude_ci_posttest_restore'],input=query,text=True,capture_output=True,check=True,timeout=30)
+        assert json.loads(restored.stdout)==original
+    print('PASS: full synthetic database restored after real browser edits; finalized bulletin, data, version and audit count match.')
+
 
 def main():
     with tempfile.TemporaryDirectory(prefix='fude-ci-browser-') as temp:
@@ -463,7 +600,7 @@ def main():
                 browser=pw.chromium.launch(headless=True, **({"executable_path":os.environ["FUDE_TEST_CHROMIUM"]} if os.environ.get("FUDE_TEST_CHROMIUM") else {}))
                 try:
                     base=f'http://127.0.0.1:{server.server_port}'
-                    run_local(browser,base);test_easy_login(browser,base);run_cloud(browser,base)
+                    run_local(browser,base);test_easy_login(browser,base);run_cloud(browser,base);run_resilience(browser,base);verify_posttest_restore()
                 finally: browser.close()
         finally: server.shutdown();server.server_close()
 
