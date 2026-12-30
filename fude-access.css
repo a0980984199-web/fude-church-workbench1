@@ -1,0 +1,34 @@
+/* V19: senior-friendly sign-in, private/shared device choice and backup review. */
+#accessPanel .card{max-width:760px;margin-inline:auto}
+#accessPanel .card:has(#workArea){max-width:initial}
+#accessTitle{font-size:clamp(22px,4vw,28px);line-height:1.35;margin:0}
+#loginGuide,#personalInvitePanel{margin:18px 0}
+#loginGuide p,#personalInvitePanel p{font-size:17px;line-height:1.65;margin:8px 0;color:#4c5f52}
+#loginGuide h3,#personalInvitePanel h3{font-size:clamp(24px,5vw,30px);margin:4px 0 12px;color:#3f604d;overflow-wrap:anywhere}
+#personalInvitePanel{padding:20px;border:1px solid #dbe5d8;border-radius:15px;background:#f2f6ee}
+.invite-actions{display:grid;gap:12px;margin-top:16px}
+.invite-actions .btn{display:block;text-align:left;width:100%;padding:15px 18px;min-height:64px;font-size:19px;border:1px solid transparent;line-height:1.45;white-space:normal}
+.invite-actions .btn small{display:block;font-size:14px;font-weight:500;margin-top:3px}
+.invite-actions .btn.secondary{background:#fffdfa;color:#43634e;border-color:#d3ded0}
+#manualEntrance,#adminEntrance{border-top:1px solid #e6e9e1;margin-top:18px;padding-top:12px}
+#manualEntrance summary,#adminEntrance summary{font-size:16px;color:#526b5c;cursor:pointer;padding:9px 0;font-weight:700}
+#authForm,#adminAuthForm{display:grid;grid-template-columns:minmax(0,1fr);max-width:520px;gap:12px}
+#authForm label,#adminAuthForm label{font-size:16px;gap:6px;color:#3d5044}
+#authForm input:not([type=checkbox]),#adminAuthForm input{font-size:18px;min-width:0;width:100%;min-height:48px}
+#authForm #rememberDevice{width:23px;height:23px;accent-color:#526f61;flex:none}
+#authForm #login,#adminAuthForm #adminLoginButton{font-size:18px;min-height:49px}
+#accessStatus{font-size:16px;line-height:1.55;color:#4e6657;overflow-wrap:anywhere}
+#inviteShareDialog{width:min(540px,calc(100vw - 28px));max-height:85vh;overflow:auto;border:1px solid #dbe4d8;border-radius:16px;padding:22px;background:#fffdfa;color:#344a40;box-shadow:0 12px 36px #263d312a}
+#inviteShareDialog::backdrop{background:#26372c77}
+#inviteShareDialog input{width:100%;font-size:16px;min-width:0;margin:8px 0}
+#inviteShareDialog .btn{min-height:44px;font-size:16px}
+#backupPanel{overflow-wrap:anywhere}
+#backupPanel summary{font-size:18px;font-weight:700;color:#4d695b;cursor:pointer}
+#backupPanel p{font-size:15px;line-height:1.6;color:#57695d}
+#backupPanel input[type=file]{max-width:100%;width:100%;min-width:0}
+#backupReview{white-space:pre-line;line-height:1.6;border-radius:9px;background:#f1f4ed;padding:12px;margin:12px 0;font-size:15px}
+#backupReview[data-error="true"]{background:#fbefe1;color:#805124}
+#backupReview:empty{display:none}
+#backupRestoreActions .btn{white-space:normal;min-height:44px}
+@media(max-width:500px){#accessPanel .card{padding:18px 15px}#personalInvitePanel{padding:16px 12px}.invite-actions .btn{padding:13px 12px}}
+@media print{#backupPanel,#inviteShareDialog{display:none!important}}
