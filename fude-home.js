@@ -25,6 +25,65 @@
   return people.filter(p=>p&&!p.archived&&norm(p.name)&&counts.get(norm(p.name))===1)
    .map(p=>text(p.name)).sort((a,b)=>a.localeCompare(b,'zh-Hant'));
  }
+ // Read-only checks: a completed checklist is not a publication or human confirmation.
+ function buildReadiness(state,date){
+  const roleList=array(state.roles).filter(r=>r&&r.active),people=array(state.people).filter(Boolean);
+  const roster=object(object(state.weeks)[date]),roles=new Map(roleList.map(r=>[r.id,r]));
+  const allNames=Object.values(roster).flatMap(a=>array(a).map(norm).filter(Boolean));
+  let required=0,filled=0;const rosterIssues=[];
+  if(!roleList.length)rosterIssues.push('尚未設定啟用崗位');
+  for(const r of roleList){
+   const label=text(r.name)||'未命名崗位',count=Number.isInteger(+r.count)&&+r.count>=1&&+r.count<=20?+r.count:1;
+   const names=array(roster[r.id]);required+=count;let missing=0;
+   for(let i=0;i<count;i++){
+    const name=text(names[i]).trim();
+    if(!name){missing++;continue;}
+    filled++;
+    const matches=people.filter(p=>sameName(p.name,name)),person=matches.length===1?matches[0]:null;
+    if(!person||!person.active||person.archived||!array(person.roles).includes(r.id))rosterIssues.push(label+'：'+name+'（姓名或服事資格待核對）');
+    if(person&&array(state.absences).some(a=>a?.date===date&&(a.personId?a.personId===person.id:sameName(a.person,name))))rosterIssues.push(label+'：'+name+'（已請假）');
+    if(allNames.filter(n=>n===norm(name)).length>1)rosterIssues.push(label+'：'+name+'（同日重複安排）');
+   }
+   if(missing)rosterIssues.push(label+' 缺 '+missing+' 人');
+   if(names.slice(count).some(n=>norm(n)))rosterIssues.push(label+' 超過設定人數');
+  }
+  for(const [rid,names] of Object.entries(roster))if(!roles.has(rid)&&array(names).some(n=>norm(n)))rosterIssues.push('停用或未辨識崗位仍有排班');
+  const plan=object(object(state.worshipPlans)[quarterKey(date)]),week=object(object(plan.weeks)[date]);
+  const songIssues=[],seen=new Set();let songsFilled=0;
+  for(const [slot,label,type] of [['fast','快歌','fast'],['taiwanese','台語','taiwanese'],['slow1','慢歌 1','slow'],['slow2','慢歌 2','slow']]){
+   const id=week[slot],matches=array(plan.songs).filter(s=>s&&s.id===id&&norm(s.title)),song=matches.length===1?matches[0]:null;
+   if(!song){songIssues.push(label+' 尚未安排或歌曲已不存在');continue;}
+   songsFilled++;
+   if(song.type!==type)songIssues.push(label+' 的歌曲類型待核對');
+   const n=norm(song.title);if(seen.has(n))songIssues.push(label+' 重複曲目');seen.add(n);
+  }
+  const bulletin=object(object(state.bulletins)[date]),bulletinIssues=[];
+  const fields=[['title','證道主題'],['scripture','證道經文']];
+  for(const [field,label] of fields)if(!norm(bulletin[field]))bulletinIssues.push(label+' 尚未填寫');
+  const checks=[
+   {key:'schedule',label:'主日輪值',summary:filled+' / '+required+' 格已安排',issues:rosterIssues},
+   {key:'worship',label:'敬拜歌單',summary:songsFilled+' / 4 首已安排',issues:songIssues},
+   {key:'bulletin',label:'週報基本資料',summary:(fields.length-bulletinIssues.length)+' / '+fields.length+' 欄已填',issues:bulletinIssues}
+  ];
+  return {checks,complete:checks.filter(c=>!c.issues.length).length};
+ }
+ // Meeting task filters use the same exact-owner convention as the personal dashboard.
+ function filterTasks(tasks,options={}){
+  const today=options.today||todayTaipei(),status=options.status||'open',dept=options.dept||'',
+   query=norm(options.query),mine=options.mine===true,identity=options.identity||'';
+  const items=array(tasks).filter(t=>t&&typeof t==='object');
+  const open=items.filter(t=>t.status!=='已完成');
+  const overdue=t=>t.status!=='已完成'&&validDate(t.due)&&t.due<today;
+  const incomplete=t=>t.status!=='已完成'&&(!norm(t.owner)||!validDate(t.due));
+  const matching=items.filter(t=>{
+   if(status==='open'&&t.status==='已完成'||status==='done'&&t.status!=='已完成'||status==='overdue'&&!overdue(t)||status==='incomplete'&&!incomplete(t))return false;
+   if(dept&&t.dept!==dept||mine&&!sameName(t.owner,identity))return false;
+   return !query||[t.title,t.owner,t.dept].some(v=>norm(v).includes(query));
+  }).sort((a,b)=>Number(a.status==='已完成')-Number(b.status==='已完成')||
+   (validDate(a.due)?a.due:'9999-12-31').localeCompare(validDate(b.due)?b.due:'9999-12-31')||
+   text(a.title).localeCompare(text(b.title),'zh-Hant'));
+  return {items:matching,open:open.length,overdue:open.filter(overdue).length,incomplete:open.filter(incomplete).length,done:items.length-open.length};
+ }
  function buildDashboard(state,options={}){
   state=object(state);
   const role=options.role||'',full=fullRoles.has(role),calendar=full&&options.calendarAvailable!==false;
@@ -54,6 +113,7 @@
   const result={role,full,calendar,local,today,sunday,identity,ambiguous,identified,
    group:full&&identified?text(person?.group):'',next:assignments[0]??null,assignments:inPeriod.slice(0,5),assignmentCount:inPeriod.length};
   if(!full)return result; // Never put full-role-only content into a restricted-role view model.
+  result.readiness=buildReadiness(state,sunday);
   const tasks=[];
   function pushTask(t,source,eventId=''){
    if(!identified||!t||!sameName(t.owner,identity)||t.status==='已完成'||!text(t.title).trim())return;
@@ -87,6 +147,16 @@
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const btn=(action,label,date='',id='',extra='')=>'<button type="button" class="home-link '+extra+'" data-home-action="'+esc(action)+'"'+(date?' data-home-date="'+esc(date)+'"':'')+(id?' data-home-id="'+esc(id)+'"':'')+'>'+esc(label)+' <span aria-hidden="true">›</span></button>';
  function dateTitle(date){return esc(displayDate(date));}
+ function renderReadiness(m){
+  const r=m.readiness;if(!r)return '';
+  return '<article class="home-card readiness-card"><div class="home-card-head"><h3>本週主日整備</h3><span class="home-count">'+esc(displayDate(m.sunday))+'</span></div>'+
+   '<div class="readiness-summary"><strong>'+r.complete+' / '+r.checks.length+'</strong><span>項資料檢查通過</span></div>'+
+   '<div class="readiness-track" role="progressbar" aria-label="主日資料檢查" aria-valuemin="0" aria-valuemax="'+r.checks.length+'" aria-valuenow="'+r.complete+'"><span style="width:'+Math.round(100*r.complete/r.checks.length)+'%"></span></div>'+
+   '<div class="readiness-list">'+r.checks.map(c=>'<div class="readiness-item"><div><strong>'+esc(c.label)+'</strong><small>'+esc(c.summary)+'</small>'+
+    (c.issues.length?'<details><summary>'+c.issues.length+' 項待確認</summary><ul>'+c.issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'<span class="readiness-ok">資料檢查通過</span>')+'</div>'+
+    '<button type="button" class="home-link" data-readiness-action="'+esc(c.key)+'" data-readiness-date="'+esc(m.sunday)+'">查看</button></div>').join('')+'</div>'+
+   '<p class="home-note">僅檢查已登記資料；實際人員確認、講道內容及週報校稿仍需負責同工確認。</p></article>';
+ }
  function render(model,localChoices=[],version=0){
   const m=model;
   const who=m.identity?'<h2>'+esc(m.identity)+'，平安！</h2>':'<h2>平安！</h2>';
@@ -102,6 +172,7 @@
    '<div class="home-card-foot">'+btn('schedule','查看主日輪值',m.next?.date||m.sunday)+(m.assignmentCount>m.assignments.length?'<small>另有 '+(m.assignmentCount-m.assignments.length)+' 場，請查看完整輪值。</small>':'')+'</div><p class="home-note">依完整登入姓名比對，實際服事以最新輪值表為準。</p></article>';
   let cards=service;
   if(m.full){
+   cards+=renderReadiness(m);
    cards+='<article class="home-card"><div class="home-card-head"><h3>我的待辦</h3><span class="home-count">'+m.taskCount+' 件未完成</span></div>'+
     (m.overdueCount?'<p class="home-warning">'+m.overdueCount+' 件已逾期</p>':'')+
     (m.tasks.length?'<div class="home-list">'+m.tasks.map(t=>'<div class="home-list-row"><div><strong>'+esc(t.title)+'</strong><small>'+esc(t.source)+' · '+esc(t.due?displayDate(t.due):'未設定期限')+(t.overdue?' · 逾期':'')+'</small></div>'+btn(t.eventId?'calendar':'meetings','查看','',t.eventId||t.id)+'</div>').join('')+'</div>':'<p class="home-empty">'+(m.identified?'沒有以你的姓名登記的未完成事項。':'尚未比對個人待辦。')+'</p>')+
@@ -116,5 +187,5 @@
   }
   return summary+'<div class="home-grid">'+cards+'</div>';
  }
- return {todayTaipei,addDays,nextSunday,quarterKey,displayDate,validDate,choices,buildDashboard,render};
+ return {todayTaipei,addDays,nextSunday,quarterKey,displayDate,validDate,choices,buildDashboard,render,filterTasks};
 });
