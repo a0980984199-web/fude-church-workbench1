@@ -114,6 +114,10 @@
    group:full&&identified?text(person?.group):'',next:assignments[0]??null,assignments:inPeriod.slice(0,5),assignmentCount:inPeriod.length};
   if(!full)return result; // Never put full-role-only content into a restricted-role view model.
   result.readiness=buildReadiness(state,sunday);
+  const sundayWeek=object(object(state.weeks)[sunday]);
+  result.team=[...roles.values()].filter(r=>r.active).map(r=>({
+    name:text(r.name),people:array(sundayWeek[r.id]).map(n=>text(n).trim()).filter(Boolean)
+  }));
   const tasks=[];
   function pushTask(t,source,eventId=''){
    if(!identified||!t||!sameName(t.owner,identity)||t.status==='已完成'||!text(t.title).trim())return;
@@ -172,7 +176,14 @@
    '<div class="home-card-foot">'+btn('schedule','查看主日輪值',m.next?.date||m.sunday)+(m.assignmentCount>m.assignments.length?'<small>另有 '+(m.assignmentCount-m.assignments.length)+' 場，請查看完整輪值。</small>':'')+'</div><p class="home-note">依完整登入姓名比對，實際服事以最新輪值表為準。</p></article>';
   let cards=service;
   if(m.full){
-   cards+=renderReadiness(m);
+   cards+='<section class="sunday26" tabindex="-1" aria-label="主日專區"><div class="sunTitle"><h2>'+(m.today===m.sunday?'今天主日':'主日專區')+'</h2><strong>'+dateTitle(m.sunday)+'</strong></div>'+
+    '<article class="home-card"><div class="home-card-head"><h3>服事團隊</h3>'+btn('schedule','查看輪值表',m.sunday)+'</div><div class="team26">'+
+    array(m.team).map(r=>'<div><span>'+esc(r.name)+'</span><strong>'+esc(r.people.join('、')||'待安排')+'</strong></div>').join('')+'</div></article>';
+   cards+='<article class="home-card"><div class="home-card-head"><h3>本週敬拜歌單</h3><span class="home-count">'+esc(m.sunday.slice(5).replace('-','/'))+' 主日</span></div><div class="home-song-list">'+m.songs.map(s=>'<div><span>'+esc(s.label)+'</span><strong>'+esc(s.title||'未安排')+'</strong></div>').join('')+'</div><div class="home-card-foot">'+btn('worship','查看本季歌單',m.sunday)+'</div></article>';
+   cards+='<article class="home-card"><div class="home-card-head"><h3>本週週報</h3><span class="home-count">'+esc(m.sunday.slice(5).replace('-','/'))+' 主日</span></div>'+
+    (m.bulletin.exists?'<div class="home-bulletin"><strong>'+esc(m.bulletin.title||'尚未填寫證道主題')+'</strong><p>'+esc(m.bulletin.scripture||'尚未填寫經文')+'</p></div>':'<p class="home-empty">本週週報尚未建立。</p>')+
+    '<div class="home-card-foot">'+btn('bulletin','開啟本週週報',m.sunday)+'</div></article>';
+   cards+=renderReadiness(m)+'</section>';
    cards+='<article class="home-card"><div class="home-card-head"><h3>我的待辦</h3><span class="home-count">'+m.taskCount+' 件未完成</span></div>'+
     (m.overdueCount?'<p class="home-warning">'+m.overdueCount+' 件已逾期</p>':'')+
     (m.tasks.length?'<div class="home-list">'+m.tasks.map(t=>'<div class="home-list-row"><div><strong>'+esc(t.title)+'</strong><small>'+esc(t.source)+' · '+esc(t.due?displayDate(t.due):'未設定期限')+(t.overdue?' · 逾期':'')+'</small></div>'+btn(t.eventId?'calendar':'meetings','查看','',t.eventId||t.id)+'</div>').join('')+'</div>':'<p class="home-empty">'+(m.identified?'沒有以你的姓名登記的未完成事項。':'尚未比對個人待辦。')+'</p>')+
@@ -180,12 +191,9 @@
    if(m.calendar)cards+='<article class="home-card"><div class="home-card-head"><h3>近期教會行程</h3><span class="home-count">30 天內 '+m.eventCount+' 場</span></div>'+
     (m.events.length?'<div class="home-list">'+m.events.map(e=>'<div class="home-list-row"><div><strong>'+esc(e.title)+(e.mine?' · 我負責':'')+'</strong><small>'+dateTitle(e.date)+(e.endDate!==e.date?' ～ '+dateTitle(e.endDate):'')+' · '+esc(e.allDay?'全天':e.startTime||'時間未設定')+(e.place?' · '+esc(e.place):'')+'</small></div>'+btn('calendar','查看','',e.id)+'</div>').join('')+'</div>':'<p class="home-empty">未來 30 天沒有已登記的行程。</p>')+
     '<div class="home-card-foot">'+btn('calendar','查看完整行事曆')+'</div></article>';
-   cards+='<article class="home-card"><div class="home-card-head"><h3>本週敬拜歌單</h3><span class="home-count">'+esc(m.sunday.slice(5).replace('-','/'))+' 主日</span></div><div class="home-song-list">'+m.songs.map(s=>'<div><span>'+esc(s.label)+'</span><strong>'+esc(s.title||'未安排')+'</strong></div>').join('')+'</div><div class="home-card-foot">'+btn('worship','查看本季歌單',m.sunday)+'</div></article>';
-   cards+='<article class="home-card"><div class="home-card-head"><h3>本週週報</h3><span class="home-count">'+esc(m.sunday.slice(5).replace('-','/'))+' 主日</span></div>'+
-    (m.bulletin.exists?'<div class="home-bulletin"><strong>'+esc(m.bulletin.title||'尚未填寫證道主題')+'</strong><p>'+esc(m.bulletin.scripture||'尚未填寫經文')+'</p></div>':'<p class="home-empty">本週週報尚未建立。</p>')+
-    '<div class="home-card-foot">'+btn('bulletin','開啟本週週報',m.sunday)+'</div></article>';
+
   }
-  return summary+'<div class="home-grid">'+cards+'</div>';
+  return summary+'<div class="jump26">'+(m.full?'<button type="button" id="sun26">主日專區　↓</button>':btn('schedule','本週輪值',m.sunday))+'<button type="button" id="easy26">簡易模式</button></div><div class="home-grid">'+cards+'</div>';
  }
  return {todayTaipei,addDays,nextSunday,quarterKey,displayDate,validDate,choices,buildDashboard,render,filterTasks};
 });

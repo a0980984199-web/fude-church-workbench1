@@ -1,4 +1,4 @@
-const CACHE = 'fude-workbench-release-v25-dev-1';
+const CACHE = 'fude-workbench-release-v26-dev-1';
 const CORE = ['./morning.svg','./fude-nav.css','./fude-nav.js','./', './index.html', './manifest.webmanifest', './icon.svg', './bulletin-photo.jpg', './fude-config.js', './fude-api.js', './fude-planner.js', './fude-sync.js', './fude-home.js', './fude-home.css', './fude-access.js', './fude-access.css', './fude-backup.js', './fude-draft.js', './fude-bulletin.js', './fude-word.js', './fude-display.js', './fude-display.css', './progress.html', './church-calendar.js', './church-calendar.css'];
 const PDF_MODULES = ['./pdf.min.mjs', './pdf.worker.min.mjs', './pdf-assets.mjs'];
 
