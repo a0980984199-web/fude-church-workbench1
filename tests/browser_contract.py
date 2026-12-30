@@ -209,7 +209,7 @@ def test_home_cloud(a,b,day):
     expect(a.locator('#homeContent')).not_to_contain_text('內部代禱測試')
     expect(a.locator('#homePreviewName')).to_have_count(0)
     expect(a.locator('.readiness-card')).to_be_visible()
-    expect(a.locator('.readiness-card')).to_contain_text('1 / 3')
+    expect(a.locator('.readiness-card')).to_contain_text('2 / 3')
     expect(b.locator('#homeContent')).to_contain_text(NAMES['deacon']+'，平安')
     expect(b.locator('#homeContent')).to_contain_text('首頁其他同工待辦')
     expect(b.locator('#homeContent')).not_to_contain_text('首頁個人待辦')
