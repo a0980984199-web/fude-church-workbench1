@@ -42,7 +42,8 @@
   for(const [day,week] of Object.entries(d.weeks))check(date(day)&&record(week)&&Object.values(week).every(strArray),'排班日期或崗位資料不正確。');
   for(const [day,b] of Object.entries(d.bulletins)){
    check(date(day)&&record(b),'週報日期或資料不正確。');
-   for(const k of ['title','scripture','closingPrayer','notes','verse','practice','announcements','prayers','times','coverPhoto'])check(optional(b[k],string),'週報欄位格式不正確。');
+   for(const k of ['title','scripture','closingPrayer','notes','verse','practice','announcements','prayers','times','coverPhoto','prayerNotice'])check(optional(b[k],string),'週報欄位格式不正確。');
+   if(b.publication!=null){const B=typeof module==='object'&&module.exports?require('./fude-bulletin.js'):globalThis.FudeBulletin;check(B?.validPublication(b.publication,day),'週報定稿資料格式不正確。');}
    check(!b.coverPhoto||/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.coverPhoto),'週報圖片不是支援的本機圖檔格式。');
   }
   check(uniqueIds(d.meetings)&&d.meetings.every(m=>date(m.date)&&nonempty(m.title)&&optional(m.notes,string)),'會議紀錄格式不正確。');

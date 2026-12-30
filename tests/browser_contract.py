@@ -5,7 +5,8 @@ from pathlib import Path
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
-import tempfile, shutil, json, io
+import tempfile, shutil, json, io, os, zipfile
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from urllib.parse import urlencode
@@ -13,7 +14,7 @@ from playwright.sync_api import sync_playwright, expect
 from pypdf import PdfReader
 from db_contract import ROOT, NAMES, issue, rpc, psql, literal
 
-ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.js','fude-home.css','fude-access.js','fude-access.css','fude-backup.js','fude-draft.js','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
+ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.js','fude-home.css','fude-access.js','fude-access.css','fude-backup.js','fude-draft.js','fude-bulletin.js','fude-word.js','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
 FAKE='https://fude-fixture.supabase.co'
 MONTH='2099-01'
 DAY='2099-01-04'
@@ -143,6 +144,15 @@ def run_local(browser,base):
     assert diagnostic['actual']<=diagnostic['viewport']+2, f'Mobile schedule overflows page: {diagnostic}' 
     with p.expect_download() as dl: p.locator('#quarterCsv').click()
     assert dl.value.suggested_filename.endswith('.xls')
+    with p.expect_download() as dl: p.locator('#quarterWord').click()
+    assert dl.value.suggested_filename.endswith('.docx')
+    with zipfile.ZipFile(dl.value.path()) as doc:
+        assert doc.testzip() is None
+        assert set(doc.namelist())=={'[Content_Types].xml','_rels/.rels','word/document.xml'}
+        for entry in doc.namelist(): ET.fromstring(doc.read(entry))
+        assert '2099年第1季' in doc.read('word/document.xml').decode()
+        assert '季度服事次數統計' in doc.read('word/document.xml').decode()
+
     tab(p,'worship')
     for kind,title in [('fast','測試快歌'),('taiwanese','測試台語'),('slow','測試慢歌一'),('slow','測試慢歌二')]:
         p.locator('#songType').select_option(kind);p.locator('#songName').fill(title);p.locator('#addSong').click()
@@ -168,6 +178,27 @@ def run_local(browser,base):
     for page in pdf.pages:
         assert abs(float(page.mediabox.width)-419.53)<3 and abs(float(page.mediabox.height)-595.28)<3
     p.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    p.locator('#prayerNotice').fill('1/7（四）晚上 8 點')
+    expect(p.locator('#preview')).to_contain_text('1/7（四）晚上 8 點')
+    p.locator('#prayerNotice').fill('')
+    expect(p.locator('#preview .announcement-list')).not_to_contain_text('禱告會：')
+    p.locator('#prayerNotice').fill('本週暫停')
+    p.locator('#finalizeBulletin').click()
+    expect(p.locator('#bulletinStatus')).to_contain_text('已定稿')
+    expect(p.locator('#title')).to_be_disabled()
+    before=p.locator('#preview').inner_text()
+    p.evaluate("d.monthThemes['2099-01']='已變更的主題';d.weeks['2099-01-04'].r1=['全新同工'];save();paintWorkspace()")
+    expect(p.locator('#bulletinStatus')).to_contain_text('已與定稿不同')
+    assert p.locator('#preview').inner_text()==before
+    set_date(p,'#bdate','2099-01-11')
+    p.locator('#bulletinArchive').select_option(DAY)
+    assert p.locator('#preview').inner_text()==before
+    p.reload();tab(p,'bulletin');set_date(p,'#bdate',DAY)
+    assert p.locator('#preview').inner_text()==before
+    p.locator('#reopenBulletin').click()
+    expect(p.locator('#title')).to_be_enabled()
+    expect(p.locator('#preview')).to_contain_text('已變更的主題')
+
     tab(p,'meetings')
     p.locator('#meetingDate').fill(DAY);p.locator('#meetingTitle').fill('測試會議');p.locator('#saveMeeting').click()
     p.locator('#taskTitle').fill('測試待辦');p.locator('#addTask').click()
@@ -416,7 +447,7 @@ def main():
         thread=Thread(target=server.serve_forever,daemon=True);thread.start()
         try:
             with sync_playwright() as pw:
-                browser=pw.chromium.launch(headless=True)
+                browser=pw.chromium.launch(headless=True, **({"executable_path":os.environ["FUDE_TEST_CHROMIUM"]} if os.environ.get("FUDE_TEST_CHROMIUM") else {}))
                 try:
                     base=f'http://127.0.0.1:{server.server_port}'
                     run_local(browser,base);test_easy_login(browser,base);run_cloud(browser,base)
