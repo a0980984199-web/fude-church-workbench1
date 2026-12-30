@@ -239,7 +239,23 @@ select[aria-invalid="true"]{border-color:#b05b4e;background:#fff1e9}#planIssues{
 <label class="field">會議檔案<input id="minuteFile" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain"></label>
 <label class="field">會議原文<textarea id="minuteText" rows="5"></textarea></label>
 <div class="row"><button class="btn" id="classifyMinutes">產生分類草稿</button><button class="btn gold" id="applyMinutes" disabled>確認匯入</button></div>
-<p id="minuteStatus" class="muted" role="status"></p><div id="minuteDraft"></div></article><article class="card"><div class="row spread"><h2>新增追蹤事項</h2><select id="taskFilter" class="input"><option value="open">未完成</option><option value="all">全部事項</option><option value="done">已完成</option></select></div><div class="meeting-form"><label>事項內容<input class="input" id="taskTitle" placeholder="要完成的工作"></label><label>來源會議<select class="input" id="taskMeeting"></select></label><label>負責部門<select class="input" id="taskDept"><option>崇拜部</option><option>財務</option><option>總務</option><option>行政</option><option>傳道</option><option>幹事</option></select></label><label>負責同工<input class="input" id="taskOwner" placeholder="姓名"></label><label>完成期限<input class="input" id="taskDue" type="date"></label><button class="btn" id="addTask">加入追蹤</button></div><div id="taskList"></div></article></div><aside><article class="card"><div class="row spread"><h2>部門職掌</h2><button class="btn sm" id="newDuty">＋新增</button></div><div class="muted">記下固定要持續執行的工作，並標註決議來源。</div><div id="departmentCards"></div><div id="dutyList"></div></article><article class="card"><h2>最近會議</h2><div id="meetingList"></div></article></aside></div></section><section id="calendar" class="view hidden">
+<p id="minuteStatus" class="muted" role="status"></p><div id="minuteDraft"></div></article><article class="card"><h2>交辦事項追蹤</h2><div class="task-overview" id="taskOverview" aria-label="全部交辦事項統計"></div>
+<div class="task-tools">
+<label>搜尋事項或同工<input class="input" id="taskSearch" type="search" placeholder="輸入關鍵字"></label>
+<label>依狀態查看<select id="taskFilter" class="input"><option value="open">未完成</option><option value="all">全部事項</option><option value="overdue">已逾期</option><option value="incomplete">缺負責人或期限</option><option value="done">已完成</option></select></label>
+<label>負責部門<select id="taskDeptFilter" class="input"><option value="">全部部門</option></select></label>
+<label>負責同工<select id="taskMineFilter" class="input"><option value="all">全部同工</option><option value="mine" disabled>我的事項</option></select></label>
+</div><p id="taskResults" class="muted" role="status"></p><div id="taskList"></div><hr><h3>新增追蹤事項</h3><div class="meeting-form"><label>事項內容<input class="input" id="taskTitle" placeholder="要完成的工作"></label><label>來源會議<select class="input" id="taskMeeting"></select></label><label>負責部門<select class="input" id="taskDept"><option>崇拜部</option><option>財務</option><option>總務</option><option>行政</option><option>傳道</option><option>幹事</option></select></label><label>負責同工<input class="input" id="taskOwner" list="taskOwnerChoices" placeholder="姓名"></label><label>完成期限<input class="input" id="taskDue" type="date"></label><button class="btn" id="addTask">加入追蹤</button></div></article></div><aside><article class="card"><div class="row spread"><h2>部門職掌</h2><button class="btn sm" id="newDuty">＋新增</button></div><div class="muted">記下固定要持續執行的工作，並標註決議來源。</div><div id="departmentCards"></div><div id="dutyList"></div></article><article class="card"><h2>最近會議</h2><div id="meetingList"></div></article></aside></div><datalist id="taskOwnerChoices"></datalist>
+<dialog id="taskEditDialog" aria-labelledby="taskEditHeading"><form id="taskEditForm">
+<div class="row spread"><h2 id="taskEditHeading">編輯交辦事項</h2><button class="btn sm secondary" type="button" id="taskEditCancel">取消</button></div>
+<div class="meeting-form">
+<label class="full">事項內容<input id="taskEditTitle" class="input" required maxlength="500"></label>
+<label>來源會議<select id="taskEditMeeting" class="input"></select></label>
+<label>負責部門<select id="taskEditDept" class="input"></select></label>
+<label>負責同工<input id="taskEditOwner" class="input" list="taskOwnerChoices"></label>
+<label>完成期限<input id="taskEditDue" class="input" type="date"></label>
+<label>進度<select id="taskEditStatus" class="input"><option>待處理</option><option>進行中</option><option>已完成</option></select></label>
+</div><p id="taskEditError" role="alert" hidden></p><button class="btn gold" type="submit">儲存修改</button></form></dialog></section><section id="calendar" class="view hidden">
   <article class="card calendar-card">
     <div class="row spread calendar-heading">
       <div><h2>教會重要行事曆</h2><p class="muted">執事、傳道、幹事與管理員共用 · 臺灣時間</p></div>
@@ -330,6 +346,7 @@ function openView(view){
   tabs.forEach(b=>{b.classList.toggle('active',b===button);if(b===button)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==view));
   if(view==='home')renderHome();
+  if(view==='meetings')renderTaskList();
   if(view==='bulletin')preview();
   if(view==='people')showServiceCounts();
   if(view==='calendar')churchCalendar?.render();
@@ -600,12 +617,77 @@ $('print').onclick=()=>{
 };
 
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function renderMeetings(){let ms=d.meetings.slice().sort((a,b)=>b.date.localeCompare(a.date));$('taskMeeting').innerHTML='<option value="">未連結會議</option>'+ms.map(m=>`<option value="${esc(m.id)}">${esc(m.date)}｜${esc(m.title)}</option>`).join('');$('meetingList').innerHTML=ms.length?ms.map(m=>`<div class="meeting-entry"><b>${esc(m.date)}｜${esc(m.title)}</b>${m.sourceFile?'<small>來源檔：'+esc(m.sourceFile)+'</small>':''}<p>${esc(m.notes)}</p></div>`).join(''):'<p class="muted">尚無會議紀錄</p>';let f=$('taskFilter').value;let ts=d.tasks.filter(t=>f==='all'||(f==='done'?t.status==='已完成':t.status!=='已完成')).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));$('taskList').innerHTML=ts.length?ts.map(t=>`<div class="task-entry"><div class="task-main"><b>${esc(t.title)}</b><span class="task-tag">${esc(t.dept)}${t.owner?'・'+esc(t.owner):''}</span><small>期限 ${esc(t.due||'未設定')}　｜　會議 ${esc(d.meetings.find(m=>m.id===t.meetingId)?.date||'未連結')}</small></div><select class="input task-status" data-task="${esc(t.id)}"><option ${t.status==='待處理'?'selected':''}>待處理</option><option ${t.status==='進行中'?'selected':''}>進行中</option><option ${t.status==='已完成'?'selected':''}>已完成</option></select><div class="row">${cloudMode&&fullRoles.includes(cloudRole)?'<button class="btn sm secondary" data-public-task="'+esc(t.id)+'">'+(t.publicSummary?'已公開・編輯':'設定公開摘要')+'</button>':''}<button class="btn sm" data-task-del="${esc(t.id)}">移除</button></div></div>`).join(''):'<p class="muted">目前沒有符合條件的追蹤事項</p>';document.querySelectorAll('[data-task]').forEach(e=>e.onchange=()=>{let t=d.tasks.find(x=>x.id===e.dataset.task);t.status=e.value;save();renderMeetings()});document.querySelectorAll('[data-public-task]').forEach(button=>button.onclick=()=>updatePublicSummary(d.tasks.find(task=>task.id===button.dataset.publicTask)));document.querySelectorAll('[data-task-del]').forEach(e=>e.onclick=()=>{d.tasks=d.tasks.filter(t=>t.id!==e.dataset.taskDel);save();renderMeetings()});$('dutyList').innerHTML=d.duties.length?d.duties.map((x,i)=>`<div class="duty-entry"><b>${esc(x.dept)}</b><p>${esc(x.text)}</p><small>來源：${esc(x.source||'尚未註記')}</small><button class="btn sm secondary" data-duty-edit="${i}">編輯</button> <button class="btn sm" data-duty-del="${i}">刪除</button></div>`).join(''):'<p class="muted">尚未建立職掌清單</p>';document.querySelectorAll('[data-duty-edit]').forEach(button=>button.onclick=()=>{
+function taskAllowed(){return !cloudMode||(cloudReady&&fullRoles.includes(cloudRole));}
+function meetingOptions(meetings,selected=''){
+ const known=meetings.some(m=>m.id===selected);
+ return '<option value="">未連結會議</option>'+(!known&&selected?'<option value="'+esc(selected)+'" selected>原連結會議（已不存在）</option>':'')+
+ meetings.map(m=>'<option value="'+esc(m.id)+'"'+(m.id===selected?' selected':'')+'>'+esc(m.date)+'｜'+esc(m.title)+'</option>').join('');
+}
+function taskMeetings(){return d.meetings.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));}
+function taskFilterIdentity(){
+ const identity=cloudMode?homeIdentity:localPreviewName;
+ const matches=d.people.filter(p=>p&&String(p.name||'').trim().replace(/\s+/g,' ').toLowerCase()===String(identity||'').trim().replace(/\s+/g,' ').toLowerCase());
+ return identity&&matches.length<=1?identity:'';
+}
+function renderTaskList(){
+ const filter=$('taskFilter'),deptFilter=$('taskDeptFilter'),dept=deptFilter.value,identity=taskFilterIdentity();
+ const allDepts=[...new Set([...d.tasks.map(t=>t.dept),...meetingDepartments].filter(Boolean))];
+ deptFilter.innerHTML='<option value="">全部部門</option>'+allDepts.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+ deptFilter.value=allDepts.includes(dept)?dept:'';
+ $('taskMineFilter').options[1].disabled=!identity;
+ if(!identity)$('taskMineFilter').value='all';
+ $('taskOwnerChoices').innerHTML=window.FudeHome.choices(d).map(n=>'<option value="'+esc(n)+'"></option>').join('');
+ const today=window.FudeHome.todayTaipei(),model=window.FudeHome.filterTasks(d.tasks,{today,status:filter.value,dept:deptFilter.value,query:$('taskSearch').value,mine:$('taskMineFilter').value==='mine',identity});
+ $('taskOverview').innerHTML=[['open','未完成',model.open],['overdue','已逾期',model.overdue],['incomplete','資料待補',model.incomplete],['done','已完成',model.done]].map(([id,label,n])=>'<button type="button" class="task-metric" data-task-metric="'+id+'" aria-pressed="'+(filter.value===id)+'"><b>'+n+'</b>'+label+'</button>').join('');
+ $('taskResults').textContent='顯示 '+model.items.length+' 件；上方統計為全部交辦事項。';
+ $('taskList').innerHTML=model.items.length?model.items.map(t=>{
+  const done=t.status==='已完成',missingOwner=!String(t.owner||'').trim(),valid=window.FudeHome.validDate(t.due),overdue=!done&&valid&&t.due<today;
+  const warnings=done?'':(overdue?'<span class="task-alert">已逾期</span>':valid&&t.due===today?'<span class="task-alert">今天到期</span>':'')+
+    (missingOwner?'<span class="task-alert">未分派</span>':'')+(!valid?'<span class="task-alert">期限待補</span>':'');
+  return '<div class="task-entry"><div class="task-main"><b>'+esc(t.title)+'</b><span class="task-tag">'+esc(t.dept||'未分部門')+(t.owner?'・'+esc(t.owner):'')+'</span><small>期限 '+esc(valid?t.due:'未設定')+'　｜　會議 '+esc(d.meetings.find(m=>m.id===t.meetingId)?.date||'未連結')+'</small>'+
+   (warnings?'<div class="task-badges">'+warnings+'</div>':'')+'</div><select class="input task-status" aria-label="事項進度" data-task="'+esc(t.id)+'">'+['待處理','進行中','已完成'].map(v=>'<option'+(v===(t.status||'待處理')?' selected':'')+'>'+v+'</option>').join('')+'</select><div class="row"><button type="button" class="btn sm secondary" data-task-edit="'+esc(t.id)+'">編輯</button>'+
+   (cloudMode&&fullRoles.includes(cloudRole)?'<button class="btn sm secondary" data-public-task="'+esc(t.id)+'">'+(t.publicSummary?'已公開・編輯摘要':'設定公開摘要')+'</button>':'')+'<button type="button" class="btn sm" data-task-del="'+esc(t.id)+'">移除</button></div></div>';
+ }).join(''):'<p class="muted">目前沒有符合條件的追蹤事項</p>';
+ $('taskOverview').querySelectorAll('[data-task-metric]').forEach(e=>e.onclick=()=>{filter.value=e.dataset.taskMetric;renderTaskList()});
+ $('taskList').querySelectorAll('[data-task]').forEach(e=>e.onchange=()=>{if(!taskAllowed())return;const t=d.tasks.find(x=>x.id===e.dataset.task);if(!t)return;t.status=e.value;save();renderTaskList();renderHome()});
+ $('taskList').querySelectorAll('[data-task-edit]').forEach(e=>e.onclick=()=>openTaskEdit(e.dataset.taskEdit));
+ $('taskList').querySelectorAll('[data-public-task]').forEach(e=>e.onclick=()=>{const t=d.tasks.find(x=>x.id===e.dataset.publicTask);if(t&&taskAllowed())updatePublicSummary(t)});
+ $('taskList').querySelectorAll('[data-task-del]').forEach(e=>e.onclick=()=>{if(!taskAllowed())return;const t=d.tasks.find(x=>x.id===e.dataset.taskDel);if(!t||!confirm('確定移除「'+t.title+'」？此操作無法直接復原。'))return;d.tasks=d.tasks.filter(x=>x.id!==t.id);save();renderTaskList();renderHome()});
+}
+let taskEditOriginal=null;
+function closeTaskEdit(){taskEditOriginal=null;$('taskEditForm').reset();$('taskEditError').hidden=true;if($('taskEditDialog').open)$('taskEditDialog').close()}
+function openTaskEdit(id){
+ if(!taskAllowed())return;const task=d.tasks.find(t=>t.id===id);if(!task)return;
+ taskEditOriginal=structuredClone(task);
+ $('taskEditTitle').value=task.title||'';$('taskEditMeeting').innerHTML=meetingOptions(taskMeetings(),task.meetingId||'');
+ $('taskEditDept').innerHTML=departmentOptions(task.dept||'',true);
+ $('taskEditOwner').value=task.owner||'';$('taskEditDue').value=window.FudeHome.validDate(task.due)?task.due:'';
+ $('taskEditStatus').value=['待處理','進行中','已完成'].includes(task.status)?task.status:'待處理';
+ $('taskEditError').hidden=true;$('taskEditDialog').showModal();
+}
+$('taskEditCancel').onclick=closeTaskEdit;
+$('taskEditDialog').addEventListener('close',()=>{if(!$('taskEditDialog').open)taskEditOriginal=null});
+$('taskEditForm').onsubmit=event=>{
+ event.preventDefault();
+ const error=$('taskEditError'),fail=message=>{error.textContent=message;error.hidden=false;};
+ if(!taskAllowed()||!taskEditOriginal)return fail('目前無法編輯，請重新登入。');
+ const task=d.tasks.find(t=>t.id===taskEditOriginal.id);
+ if(!task||!window.FudeSync.same(task,taskEditOriginal))return fail('此事項已被更新或移除。請取消，重新開啟最新版後再修改。');
+ const title=$('taskEditTitle').value.trim();if(!title)return fail('請填寫事項內容。');
+ const due=$('taskEditDue').value;if(due&&!window.FudeHome.validDate(due))return fail('完成期限格式不正確。');
+ Object.assign(task,{title,meetingId:$('taskEditMeeting').value,dept:$('taskEditDept').value,owner:$('taskEditOwner').value.trim(),due,status:$('taskEditStatus').value});
+ save();closeTaskEdit();renderTaskList();renderHome();
+};
+function renderMeetings(){
+ const ms=taskMeetings(),selected=$('taskMeeting').value;
+ $('taskMeeting').innerHTML=meetingOptions(ms,selected);
+ $('meetingList').innerHTML=ms.length?ms.map(m=>'<div class="meeting-entry"><b>'+esc(m.date)+'｜'+esc(m.title)+'</b>'+(m.sourceFile?'<small>來源檔：'+esc(m.sourceFile)+'</small>':'')+'<p>'+esc(m.notes)+'</p></div>').join(''):'<p class="muted">尚無會議紀錄</p>';
+ renderTaskList();$('dutyList').innerHTML=d.duties.length?d.duties.map((x,i)=>`<div class="duty-entry"><b>${esc(x.dept)}</b><p>${esc(x.text)}</p><small>來源：${esc(x.source||'尚未註記')}</small><button class="btn sm secondary" data-duty-edit="${i}">編輯</button> <button class="btn sm" data-duty-del="${i}">刪除</button></div>`).join(''):'<p class="muted">尚未建立職掌清單</p>';document.querySelectorAll('[data-duty-edit]').forEach(button=>button.onclick=()=>{
   const item=d.duties[Number(button.dataset.dutyEdit)];
   const text=prompt('編輯職掌',item.text);
   if(text?.trim()){item.text=text.trim();save();renderMeetings()}
 });document.querySelectorAll('[data-duty-del]').forEach(e=>e.onclick=()=>{d.duties.splice(+e.dataset.dutyDel,1);save();renderMeetings()})}
-$('saveMeeting').onclick=()=>{let date=$('meetingDate').value,title=$('meetingTitle').value.trim();if(!date||!title){alert('請先填寫會議日期和主題');return}d.meetings.push({id:'m'+crypto.randomUUID(),date,title,notes:$('meetingNotes').value.trim()});$('meetingTitle').value='';$('meetingNotes').value='';save();renderMeetings()};$('addTask').onclick=()=>{let title=$('taskTitle').value.trim();if(!title){alert('請填寫追蹤事項');return}d.tasks.push({id:'t'+crypto.randomUUID(),title,meetingId:$('taskMeeting').value,dept:$('taskDept').value,owner:$('taskOwner').value.trim()||d.departmentOwners[$('taskDept').value]||'',due:$('taskDue').value,status:'待處理'});$('taskTitle').value='';$('taskOwner').value='';$('taskDue').value='';save();renderMeetings()};$('taskFilter').onchange=renderMeetings;$('newDuty').onclick=()=>{let dept=prompt('職掌所屬部門');if(!dept)return;let text=prompt('固定職掌內容');if(!text)return;let source=prompt('來源會議日期或說明（可留空）')||'';d.duties.push({dept,text,source});save();renderMeetings()};
+$('saveMeeting').onclick=()=>{let date=$('meetingDate').value,title=$('meetingTitle').value.trim();if(!date||!title){alert('請先填寫會議日期和主題');return}d.meetings.push({id:'m'+crypto.randomUUID(),date,title,notes:$('meetingNotes').value.trim()});$('meetingTitle').value='';$('meetingNotes').value='';save();renderMeetings()};$('addTask').onclick=()=>{if(!taskAllowed())return;let title=$('taskTitle').value.trim();if(!title){alert('請填寫追蹤事項');return}d.tasks.push({id:'t'+crypto.randomUUID(),title,meetingId:$('taskMeeting').value,dept:$('taskDept').value,owner:$('taskOwner').value.trim()||d.departmentOwners[$('taskDept').value]||'',due:$('taskDue').value,status:'待處理'});$('taskTitle').value='';$('taskOwner').value='';$('taskDue').value='';save();renderMeetings()};$('taskFilter').onchange=renderTaskList;$('taskDeptFilter').onchange=renderTaskList;$('taskMineFilter').onchange=renderTaskList;$('taskSearch').oninput=renderTaskList;$('newDuty').onclick=()=>{let dept=prompt('職掌所屬部門');if(!dept)return;let text=prompt('固定職掌內容');if(!text)return;let source=prompt('來源會議日期或說明（可留空）')||'';d.duties.push({dept,text,source});save();renderMeetings()};
 const departments = [
   {name:'崇拜部', position:'崇拜部執事', duties:['統籌主日崇拜、敬拜團、音控及服事輪值，協調缺班與訓練。','規劃節期及特別聚會，與傳道和幹事確認流程與設備需求。'], keywords:/崇拜|敬拜|主日服事|司會|輪值|代班|詩歌|招待|音控|獻詩/},
   {name:'財務', position:'財務執事', duties:['整理奉獻、收入支出與憑證，定期向執事會報告。','編列年度預算，追蹤經費核銷、預算執行及決議的支出。'], keywords:/財務|預算|核銷|憑證|經費|奉獻|帳務|會計|報帳|支出|帳目/},
@@ -912,7 +994,7 @@ function goHomeAction(action,date='',id=''){
   }else if(action==='calendar'){
     if(id)churchCalendar?.openEvent(id);else $('calendarToday').click();
   }else if(action==='meetings'&&id){
-    $('taskFilter').value='open';renderMeetings();
+    $('taskFilter').value='open';$('taskDeptFilter').value='';$('taskMineFilter').value='all';$('taskSearch').value='';renderMeetings();
     const target=[...$('taskList').querySelectorAll('[data-task]')].find(el=>el.dataset.task===id);
     target?.closest('.task-entry')?.scrollIntoView({block:'center'});
   }
@@ -920,6 +1002,8 @@ function goHomeAction(action,date='',id=''){
 $('homeContent').onclick=event=>{
   const button=event.target.closest('[data-home-action]');
   if(button)goHomeAction(button.dataset.homeAction,button.dataset.homeDate,button.dataset.homeId);
+  const check=event.target.closest('[data-readiness-action]');
+  if(check)goHomeAction(check.dataset.readinessAction,check.dataset.readinessDate);
 };
 
 function accessOptions(selected='',withAdmin=false) {
@@ -987,6 +1071,7 @@ function renderCloudData(data) {
   if (cloudRole==='member') $('table').querySelectorAll('select').forEach(field=>field.disabled=true);
 }
 function lockWorkspace() {
+  closeTaskEdit();$('taskSearch').value='';$('taskFilter').value='open';$('taskDeptFilter').value='';$('taskMineFilter').value='all';
   cloudReady=false;
   cancelAutosave();cloudAutoBlocked=false;cloudAutoPaused=false;cloudEditSeq++;
   if(cloudRole&&cloudDirty) downloadCloudDraft();

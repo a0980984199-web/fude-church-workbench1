@@ -157,7 +157,7 @@ test('disjoint cloud updates are merged and saved using latest revision',async()
 test('local-mode inline startup and real UI handler smoke test with a minimal synthetic document',()=>{
  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),markup=html.slice(0,html.indexOf('<script src='));
  const values=new Map();
- const make=()=>({value:'',hidden:false,disabled:false,innerHTML:'',textContent:'',querySelectorAll:()=>[],querySelector:()=>null,replaceChildren(){},classList:{toggle(){}},addEventListener(){},click(){this.onclick?.();}});
+ const make=()=>({value:'',hidden:false,disabled:false,options:[{},{}],innerHTML:'',textContent:'',querySelectorAll:()=>[],querySelector:()=>null,replaceChildren(){},classList:{toggle(){}},addEventListener(){},click(){this.onclick?.();}});
  for(const [,id] of markup.matchAll(/\sid="([^"]+)"/g))values.set(id,make());
  const document={getElementById:id=>values.get(id),querySelectorAll:()=>[],querySelector:()=>make(),addEventListener(){}};
  let n=0;const localStorage={getItem:()=>null,setItem(){n++}};

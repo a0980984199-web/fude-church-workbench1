@@ -59,3 +59,43 @@
  .tabs .tab{flex:0 0 auto;white-space:nowrap;min-height:43px}
 }
 @media print{#home{display:none!important}}
+
+/* V18: operational checks remain visually distinct from personal assignments. */
+.readiness-card{grid-column:1/-1}
+.readiness-summary{display:flex;align-items:baseline;gap:9px;color:#4d695b;margin-top:4px}
+.readiness-summary strong{font-size:28px;line-height:1.2}
+.readiness-summary span{font-size:14px}
+.readiness-track{height:8px;border-radius:8px;background:#e8ebe3;margin:12px 0 16px;overflow:hidden}
+.readiness-track span{display:block;background:#648571;height:100%;border-radius:8px}
+.readiness-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.readiness-item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;background:#f5f6f1;border:1px solid #e5e9df;border-radius:11px;padding:12px;min-width:0}
+.readiness-item>div{min-width:0;flex:1}
+.readiness-item strong,.readiness-item small{display:block;overflow-wrap:anywhere}
+.readiness-item strong{font-size:15px;color:#344a40}
+.readiness-item small{font-size:13px;color:#596d60;margin:5px 0}
+.readiness-item .home-link{flex:none;min-height:40px;padding:7px 10px}
+.readiness-item details{font-size:14px;color:#805124;overflow-wrap:anywhere}
+.readiness-item summary{cursor:pointer;font-weight:700;color:#805124}
+.readiness-item ul{padding-left:20px;margin:7px 0;line-height:1.5}
+.readiness-ok{font-size:13px;font-weight:700;color:#38644b}
+.task-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.task-metric{background:#f0f3ec;border:1px solid #dce5d8;border-radius:10px;padding:10px 7px;text-align:center;color:#526c5c;font-size:13px;font-weight:700;cursor:pointer}
+.task-metric b{font-size:22px;display:block;color:#3f604d}
+.task-metric[aria-pressed="true"]{border:2px solid #648571;padding:9px 6px;background:#e4eee2}
+.task-metric[data-task-metric="overdue"] b{color:#9c542b}
+.task-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.task-tools label{display:grid;gap:5px;font-size:14px;color:#526c5c;font-weight:600;min-width:0}
+.task-tools label.full{grid-column:1/-1}
+.task-tools input,.task-tools select{min-width:0;width:100%}
+.task-entry .task-main{min-width:0;overflow-wrap:anywhere}
+.task-entry .task-badges{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}
+.task-entry .task-alert{font-size:13px;color:#85502b;background:#fbefe1;padding:3px 6px;border-radius:5px}
+.task-entry [data-task-edit]{min-height:36px}
+#taskEditDialog{border:1px solid #dbe4d8;border-radius:15px;padding:18px;width:min(540px,calc(100vw - 28px));max-height:85vh;overflow:auto;color:#344a40;background:#fffdfa;box-shadow:0 12px 36px #263d312a}
+#taskEditDialog::backdrop{background:#26372c77}
+#taskEditDialog h2{margin:0;font-size:20px;color:#4d695b}
+#taskEditDialog .meeting-form label{font-size:14px}
+#taskEditError{color:#844b24;font-size:14px}
+@media screen and (max-width:850px){.readiness-list{grid-template-columns:1fr}}
+@media screen and (max-width:480px){.task-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.task-tools{grid-template-columns:1fr}.task-tools label.full{grid-column:auto}.task-entry{grid-template-columns:minmax(0,1fr)!important}.task-entry .task-status{width:100%}#taskEditDialog .meeting-form{grid-template-columns:1fr}}
+@media print{#taskEditDialog{display:none!important}}
