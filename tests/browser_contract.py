@@ -8,11 +8,12 @@ from threading import Thread
 import tempfile, shutil, json, io
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+from urllib.parse import urlencode
 from playwright.sync_api import sync_playwright, expect
 from pypdf import PdfReader
 from db_contract import ROOT, NAMES, issue, rpc, psql, literal
 
-ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.js','fude-home.css','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
+ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.js','fude-home.css','fude-access.js','fude-access.css','fude-backup.js','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
 FAKE='https://fude-fixture.supabase.co'
 MONTH='2099-01'
 DAY='2099-01-04'
@@ -56,6 +57,7 @@ def page_for(ctx):
 
 def login(page, base, role, remember=False):
     page.goto(base+'/cloud/')
+    page.locator('#manualEntrance summary').click()
     page.locator('#accountName').fill(NAMES[role])
     page.locator('#inviteCode').fill(issue(NAMES[role]))
     if remember: page.locator('#rememberDevice').check()
@@ -65,6 +67,42 @@ def login(page, base, role, remember=False):
     expect(page.locator('#inviteCode')).to_have_value('')
     if role!='member': page.locator('#autoSaveEnabled').uncheck()
 
+def test_easy_login(browser,base):
+    # Real one-use enrollment, using the already-authorized synthetic name RPC.
+    name=NAMES['pastor'];code=issue(name)
+    link=base+'/cloud/#'+urlencode({'fude-login':'1','name':name,'invite':code})
+    ctx=context(browser,base,mobile=True);p,errors=page_for(ctx)
+    p.goto(link)
+    expect(p.locator('#personalInvitePanel')).to_be_visible()
+    expect(p.locator('#inviteGreeting')).to_contain_text(name)
+    assert '#' not in p.url and code not in p.url
+    expect(p.locator('#workArea')).not_to_be_visible()
+    expect(p.locator('#accountName')).not_to_be_visible()
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
+    p.locator('#invitePrivate').click()
+    expect(p.locator('#workArea')).to_be_visible(timeout=15000)
+    assert p.evaluate("Object.keys(localStorage).some(k=>k.startsWith('fude-name-session:'))")
+    assert not p.evaluate("(code)=>JSON.stringify(localStorage).includes(code)||JSON.stringify(sessionStorage).includes(code)",code)
+    p.reload();expect(p.locator('#workArea')).to_be_visible(timeout=15000)
+    p.locator('#logout').click();expect(p.locator('#loginGuide')).to_be_visible()
+    ctx.close()
+    # Used link cannot be replayed; never display private workspace on failure.
+    ctx=context(browser,base,mobile=True);p,e=page_for(ctx)
+    p.goto(link);p.locator('#inviteShared').click()
+    expect(p.locator('#accessStatus')).to_contain_text('新的連結')
+    expect(p.locator('#workArea')).not_to_be_visible()
+    # Obtain a new valid link; shared choice only uses sessionStorage.
+    newcode=issue(name)
+    p.goto(base+'/cloud/?fresh=1#'+urlencode({'fude-login':'1','name':name,'invite':newcode}))
+    expect(p.locator('#personalInvitePanel')).to_be_visible()
+    p.locator('#inviteShared').click()
+    expect(p.locator('#workArea')).to_be_visible(timeout=15000)
+    assert not p.evaluate("Object.keys(localStorage).some(k=>k.startsWith('fude-name-session:'))")
+    assert p.evaluate("Object.keys(sessionStorage).some(k=>k.startsWith('fude-name-session:'))")
+    assert not errors and not e,(errors,e)
+    ctx.close()
+    print('PASS: private-link sign-in, fragment scrub, remembered device, replay rejection and shared device session.')
+    
 def server_state():
     return json.loads(psql('SELECT data::text FROM fude_private.workspace WHERE id;'))
 
@@ -176,6 +214,20 @@ def run_local(browser,base):
     with p.expect_download() as dl: p.locator('#localBackup').click()
     backup=json.loads(Path(dl.value.path()).read_text())
     assert backup['format']=='fude-workbench-backup-v1' and backup['data']['bulletins'][DAY]['photoX']==0
+    p.locator('#backupPanel summary').click()
+    p.locator('#backupFile').set_input_files({'name':'invalid.json','mimeType':'application/json','buffer':b'broken'})
+    expect(p.locator('#backupReview')).to_contain_text('無法使用')
+    expect(p.locator('#backupRestoreActions')).not_to_be_visible()
+    backup['data']['bulletins'][DAY]['title']='本機復原驗證'
+    p.locator('#backupFile').set_input_files({'name':'valid.json','mimeType':'application/json','buffer':json.dumps(backup,ensure_ascii=False).encode()})
+    expect(p.locator('#backupReview')).to_contain_text('檢查通過')
+    expect(p.locator('#restoreLocalBackup')).to_be_disabled()
+    with p.expect_download(): p.locator('#backupBeforeRestore').click()
+    p.locator('#restoreLocalBackup').click()
+    expect(p.locator('#backupReview')).to_contain_text('復原成功')
+    p.reload();expect(p.locator('#workArea')).to_be_visible()
+    tab(p,'bulletin');set_date(p,'#bdate',DAY)
+    expect(p.locator('#title')).to_have_value('本機復原驗證')
     assert not errors,errors
     ctx.close()
     print('PASS: mobile browser, schedule, leave, Excel download, worship, bulletin A5 PDF, meetings, calendar and local backup.')
@@ -277,7 +329,7 @@ def run_cloud(browser,base):
     a.locator('#title').fill('自動儲存測試')
     expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端',timeout=15000)
     assert server_state()['bulletins'][DAY]['title']=='自動儲存測試'
-    a.locator('#logout').click();expect(a.locator('#authForm')).to_be_visible()
+    a.locator('#logout').click();expect(a.locator('#manualEntrance')).to_be_visible()
     assert not ea and not eb,(ea,eb)
     c1.close();c2.close()
     # A fresh member session must have neither editable roster nor internal tabs.
@@ -325,7 +377,7 @@ def main():
                 browser=pw.chromium.launch(headless=True)
                 try:
                     base=f'http://127.0.0.1:{server.server_port}'
-                    run_local(browser,base);run_cloud(browser,base)
+                    run_local(browser,base);test_easy_login(browser,base);run_cloud(browser,base)
                 finally: browser.close()
         finally: server.shutdown();server.server_close()
 

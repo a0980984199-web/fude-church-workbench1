@@ -1,7 +1,7 @@
 name: Workbench isolated validation
 on:
   push:
-    branches: [workbench-v16-rc1-20261229, workbench-v17-home-20261229, workbench-v18-readiness-20261230]
+    branches: [workbench-v16-rc1-20261229, workbench-v17-home-20261229, workbench-v18-readiness-20261230, workbench-v19-access-20261230]
   workflow_dispatch:
 permissions:
   contents: read
