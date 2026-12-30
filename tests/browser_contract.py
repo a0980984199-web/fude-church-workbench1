@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright, expect
 from pypdf import PdfReader
 from db_contract import ROOT, NAMES, issue, rpc, psql, literal
 
-ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.js','fude-home.css','fude-access.js','fude-access.css','fude-backup.js','fude-draft.js','fude-bulletin.js','fude-word.js','fude-display.js','fude-display.css','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
+ASSETS=['morning.svg','fude-nav.css','fude-nav.js','index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.js','fude-home.css','fude-access.js','fude-access.css','fude-backup.js','fude-draft.js','fude-bulletin.js','fude-word.js','fude-display.js','fude-display.css','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
 FAKE='https://fude-fixture.supabase.co'
 MONTH='2099-01'
 DAY='2099-01-04'
@@ -144,9 +144,15 @@ def run_local(browser,base):
     expect(p.locator('#home')).to_be_visible()
     expect(p.locator('#homePreviewName')).to_be_visible()
     expect(p.locator('#moreViews')).to_be_visible()
+    p.locator('#me25').click()
+    expect(p.locator('#profile25')).to_be_visible()
+    p.locator('#mine25').click()
+    p.locator('#quick25 button').first.click()
+    expect(p.locator('#schedule')).to_be_visible()
+    tab(p,'home')
     p.locator('#moreViews').click()
-    nav=p.locator('.tabs button').evaluate_all('(bs)=>[bs[0],bs[1],bs.at(-1)].map(b=>[b.offsetTop,b.offsetWidth])')
-    assert len(set(x[0] for x in nav))==1 and min(x[1] for x in nav)>=95,nav
+    nav=p.locator('.tabs button').evaluate_all('(bs)=>[bs[0],bs[1],bs[6],bs[7],bs[8]].map(b=>[b.offsetTop,b.offsetWidth])')
+    assert len(set(x[0] for x in nav))==1 and min(x[1] for x in nav)>=55,nav
     tab(p,'worship')
     expect(p.locator('#worship')).to_be_visible()
     expect(p.locator('#moreViews')).to_have_attribute('aria-expanded','false')

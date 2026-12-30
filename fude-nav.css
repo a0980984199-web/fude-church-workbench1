@@ -1,0 +1,55 @@
+.mini25,#notice25,#me25,.intro25,#quick25{display:none}
+@media screen{
+ body{background:#f6f5f0}
+ header{background:white;color:#214d40;box-shadow:0 1px 0 #e6e7df;min-height:72px;padding-block:13px}
+ header h1,header p,header .header-version,header #displaySize{color:#254e41;text-shadow:none}
+ header #displaySize{background:#eef3ee;border-color:#d8e5dd}
+ .demo25:has(#workArea:not([hidden])) #accessPanel,.demo25:not(:has(#workArea:not([hidden]))) #notice25,#localSaveStatus[hidden]{display:none!important}
+ #notice25{display:flex;align-items:center;justify-content:center;gap:12px;color:#5d513b;background:#faf0d6;font-size:14px}
+ #notice25 button{background:none;border:none;color:#234f42;font-weight:700;text-decoration:underline;min-height:44px;font-size:15px}
+ .intro25{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:6%;background:#204b40 url('./morning.svg') right center/100% 100% no-repeat;border-radius:21px;color:#fff;min-height:clamp(164px,33vw,320px)}
+ .intro25 strong{font:700 clamp(27px,5vw,52px)/1.3 serif;letter-spacing:.06em}
+ .intro25 small{color:#ffe2ab;letter-spacing:.1em;font-size:14px}
+ .intro25 span{font-size:16px}
+ #home .home-hero{background:none;border:none;padding:18px 2px;margin:0;align-items:center;flex-direction:row;flex-wrap:wrap}
+ #home .home-hero p,#home .home-hero-tools small{display:none}
+ #home .home-hero h2{margin:4px 0;font-size:23px}
+ #home .home-hero-tools select{min-height:44px;font-size:16px}
+ .home-service .home-next{background:#245345;color:white;border:none}
+ .home-service .home-next h3,.home-service .home-next .home-kicker{color:white}
+ .home-service .home-next .home-chip{background:#f7e6c2;color:#23483c}
+ #quick25{display:flex;grid-column:1/-1;gap:8px;margin:5px 0}
+ #quick25 button{display:grid;justify-items:center;gap:8px;flex:1;align-content:start;font:700 16px/1.45 system-ui;background:none;color:#233c34;border:0;padding:0;cursor:pointer}
+ #quick25 svg{box-sizing:content-box;padding:16px;border-radius:18px;background:#dbe9df;color:#27584a;width:30px;height:30px}
+ #quick25 button:nth-child(2) svg{background:#f3e3c7;color:#78512c}
+ #quick25 button:nth-child(3) svg{background:#e6e2ee;color:#564976}
+ #quick25 button:nth-child(4) svg{background:#dae8ef;color:#315e73}
+ #profile25{border:0;border-radius:22px;padding:20px;width:min(92vw,480px);max-height:85dvh;color:#22483d}
+ #profile25::backdrop{background:#102c26a8}
+ #profile25 form{display:flex;align-items:center;justify-content:space-between;font-size:21px}
+ #profile25>button{width:100%;margin-bottom:10px;min-height:50px}
+ #workArea>.tabs #me25{display:grid;place-items:center;border:none;background:#eef3ee;color:#245345;font:700 16px system-ui;cursor:pointer;border-radius:10px}
+ #workArea>.tabs{grid-template-columns:repeat(8,minmax(0,1fr))}
+ .demo25:not(:has(#workArea:not([hidden]))) #accessPanel{background:#204b40 url('./morning.svg') right top/cover;border-radius:20px;padding:clamp(110px,28vh,270px) 14px 14px}
+}
+@media screen and (max-width:960px) and (min-width:761px){#workArea>.tabs{grid-template-columns:repeat(4,1fr)}}
+@media screen and (max-width:760px){
+ .intro25{background-size:cover;background-position:75% center;min-height:0;aspect-ratio:2.3;gap:5px;padding:5%}
+ .intro25 span{max-width:53%;font-size:14px}
+ #home .home-hero{gap:6px}
+ #home .home-hero-tools{max-width:100%}
+ .wide25{display:none}
+ .mini25{display:grid;place-items:center;gap:3px}
+ #workArea>.tabs{background:#193e35;border:none;gap:4px;padding:8px 5px calc(8px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0}
+ #workArea>.tabs .tab:is([data-v=home],[data-v=schedule],[data-v=calendar]):not([hidden]),#workArea>.tabs #moreViews,#workArea>.tabs #me25{order:2;flex:1 1 0;min-width:0;min-height:59px;font-size:16px;line-height:1.4;padding:3px 0;background:transparent;border:none;color:#eff6f2;box-shadow:none}
+ #workArea>.tabs .tab[data-v=calendar]:not([hidden]){display:block}
+ #workArea>.tabs .tab[data-v=calendar] .calendar-tab-count{display:none}
+ #workArea>.tabs .tab:is([data-v=home],[data-v=schedule],[data-v=calendar]).active,#workArea>.tabs:has(.tab:nth-child(n+3):not([data-v=calendar]).active) #moreViews,#workArea>.tabs #moreViews[aria-expanded=true]{background:#355d51;color:#ffe2a9}
+ #workArea>.tabs:has(.tab[data-v=calendar].active) #moreViews[aria-expanded=false]{background:transparent;color:white}
+ #workArea>.tabs #me25,#workArea>.tabs #moreViews{justify-items:center;align-content:center;gap:3px}
+ #workArea>.tabs #moreViews:not([hidden]){display:grid}
+ #workArea>.tabs:not(:has(.tab:nth-child(n+3):not([hidden]))) #moreViews{display:none}
+ html[data-fude-font=large] #workArea>.tabs :is(.tab,#me25,#moreViews),html[data-fude-font=large] #quick25 button{font-size:18px}
+ #workArea>.tabs .tab:nth-child(n+3):nth-child(-n+6){flex:1 1 45%}
+ #quick25{gap:4px}
+}
