@@ -36,6 +36,8 @@ class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
 
 def tab(page, name):
+    if not page.locator(f'.tab[data-v="{name}"]').is_visible() and page.locator('#moreViews').is_visible():
+        page.locator('#moreViews').click()
     page.locator(f'.tab[data-v="{name}"]').click()
 
 def set_date(page, selector, value):
@@ -141,6 +143,15 @@ def run_local(browser,base):
     expect(p.locator('#workArea')).to_be_visible()
     expect(p.locator('#home')).to_be_visible()
     expect(p.locator('#homePreviewName')).to_be_visible()
+    expect(p.locator('#moreViews')).to_be_visible()
+    p.locator('#moreViews').click()
+    nav=p.locator('.tabs button').evaluate_all('(bs)=>[bs[0],bs[1],bs.at(-1)].map(b=>[b.offsetTop,b.offsetWidth])')
+    assert len(set(x[0] for x in nav))==1 and min(x[1] for x in nav)>=95,nav
+    tab(p,'worship')
+    expect(p.locator('#worship')).to_be_visible()
+    expect(p.locator('#moreViews')).to_have_attribute('aria-expanded','false')
+    tab(p,'home')
+    expect(p.locator('#home')).to_be_visible()
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+2'), 'Mobile home overflows viewport'
     p.locator('#displaySize').click()
     assert p.evaluate("document.documentElement.dataset.fudeFont==='large'")
@@ -456,6 +467,7 @@ def run_cloud(browser,base):
     expect(m.locator('.readiness-card')).to_have_count(0)
     m.evaluate("goHomeAction('bulletin','2099-01-04')")
     expect(m.locator('#home')).to_be_visible()
+    expect(m.locator('#moreViews')).not_to_be_visible()
     expect(m.locator('.tab[data-v="bulletin"]')).not_to_be_visible()
     expect(m.locator('#generate')).not_to_be_visible()
     m.locator('[data-home-action=schedule]').last.click()
