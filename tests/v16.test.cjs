@@ -137,7 +137,7 @@ function syncHarness(apiFn){
  const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,{});return elements.get(id);};
  const ctx={window:{FudeSync:sync},structuredClone,Date,Number,Error,console,
   cloudAutoBlocked:false,cloudAutoPaused:false,cloudVersion:1,cloudRole:'admin',cloudEditSeq:0,cloudDirty:true,cloudBase:{a:0,b:0},d:{a:1,b:0},
-  $:get,cancelAutosave(){},cloudMessage(msg){ctx.message=msg;},normalizeState:x=>x,renderCloudData:x=>{ctx.d=x;},api:{workspace:apiFn}};
+  $:get,cancelAutosave(){},persistDraftJournal(){},clearDraftJournal(){},draftConflictBase:null,cloudMessage(msg){ctx.message=msg;},normalizeState:x=>x,renderCloudData:x=>{ctx.d=x;},api:{workspace:apiFn}};
  vm.createContext(ctx);vm.runInContext(snippet,ctx);return ctx;
 }
 test('edits made during autosave remain dirty and are not lost',async()=>{

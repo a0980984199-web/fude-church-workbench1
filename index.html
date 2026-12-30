@@ -160,7 +160,7 @@ select[aria-invalid="true"]{border-color:#b05b4e;background:#fff1e9}#planIssues{
  .access-form label{min-width:0;max-width:100%;width:100%}
  .access-form .input{width:100%;min-width:0}
 }
-</style><link rel="stylesheet" href="./church-calendar.css"><link rel="stylesheet" href="./fude-home.css"><link rel="stylesheet" href="./fude-access.css"><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v19・同工共用工作台</span></header>
+</style><link rel="stylesheet" href="./church-calendar.css"><link rel="stylesheet" href="./fude-home.css"><link rel="stylesheet" href="./fude-access.css"><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v20・同工共用工作台</span></header>
 <div class="access-shell" id="accessPanel" hidden>
   <section class="card">
     <div class="row spread"><h2 id="accessTitle">同工登入</h2><div class="row">
@@ -213,6 +213,13 @@ select[aria-invalid="true"]{border-color:#b05b4e;background:#fff1e9}#planIssues{
       <button id="importFirst" class="btn gold" hidden>初始化共用資料</button>
     </div></div>
     <p id="cloudStatus" class="muted" role="status"></p>
+<p id="draftStatus" class="muted" role="status" hidden></p>
+    <dialog id="draftDialog" aria-labelledby="draftTitle">
+      <h2 id="draftTitle">找到尚未同步的修改</h2>
+      <p id="draftReview"></p>
+      <div class="row"><button id="draftRestore" type="button" class="btn">繼續編輯草稿</button><button id="draftExport" type="button" class="btn secondary">下載草稿</button></div>
+      <button id="draftDiscard" type="button" class="btn secondary">不使用草稿，保留雲端最新版</button>
+    </dialog>
 <p id="saveCollision" class="muted" hidden>自動儲存已暫停。請先下載草稿，再載入雲端最新版並核對有衝突的內容，避免覆蓋其他同工的修改。</p>
     <div id="cloudShare" hidden>
       <label for="progressLink">執事會進度查閱連結</label>
@@ -355,7 +362,7 @@ select[aria-invalid="true"]{border-color:#b05b4e;background:#fff1e9}#planIssues{
   </dialog>
 </section>
 <div class="footer">福德浸信會　同心・同道　｜　(07) 723-0323　高雄市前鎮區瑞信街 25 號</div></main>
-<script src="./fude-config.js"></script><script src="./fude-api.js"></script><script src="./church-calendar.js"></script><script src="./fude-planner.js"></script><script src="./fude-sync.js"></script><script src="./fude-home.js"></script><script src="./fude-access.js"></script><script src="./fude-backup.js"></script>
+<script src="./fude-config.js"></script><script src="./fude-api.js"></script><script src="./church-calendar.js"></script><script src="./fude-planner.js"></script><script src="./fude-sync.js"></script><script src="./fude-home.js"></script><script src="./fude-access.js"></script><script src="./fude-backup.js"></script><script src="./fude-draft.js"></script>
 <script>
 const seed={people:[],roles:[['禱告會',1],['招待（內）',1],['招待（外）',1],['主領',1],['配唱',2],['司琴',1],['司鼓',1],['音控',1],['兒童敬拜',2],['證道',1],['主日學',2],['奉獻禱告',1]].map((x,i)=>({id:'r'+i,name:x[0],count:x[1],active:true})),weeks:{},bulletins:{}};
 function normalizeState(value) {
@@ -529,12 +536,13 @@ function peopleUI(){
     const p=personById(e.dataset.p),next=e.value.trim(),old=p.name;
     if(next===old)return;
     if(!next||d.people.some(x=>x.id!==p.id&&x.name.trim()===next)){alert('請輸入不重複的姓名。');e.value=old;return;}
-    if(d.people.some(x=>x.id!==p.id&&x.name===old)&&Object.values(d.weeks).some(w=>Object.values(w).some(a=>(a||[]).includes(old)))){alert('舊資料存在同名人員及歷史安排，無法安全自動改名。請管理員先核對歷史紀錄。');e.value=old;return;}
-    if(!confirm('確認改名？既有輪值與請假紀錄會同步更新顯示姓名。')){e.value=old;return;}
+    if(d.people.some(x=>x.id!==p.id&&x.name===old)){alert('舊資料存在同名人員，無法安全辨識歸屬。請管理員先核對歷史紀錄。');e.value=old;return;}
+    if(!confirm('確認改名？輪值、請假及使用完整舊姓名的交辦負責人、行事曆會同步更新。雲端登入名單仍須管理員另外核對。')){e.value=old;return;}
     p.name=next;
     for(const w of Object.values(d.weeks))for(const arr of Object.values(w))if(Array.isArray(arr))for(let i=0;i<arr.length;i++)if(arr[i]===old)arr[i]=next;
     for(const a of d.absences)if(a.personId===p.id||(!a.personId&&a.person===old)){a.person=next;a.personId=p.id;}
-    save();schedule();preview();showServiceCounts();
+    window.FudeDraft.renameOwners(d,old,next);
+    save();paintWorkspace();
   });
   document.querySelectorAll('[data-birthday]').forEach(e=>e.onchange=()=>{
     const p=personById(e.dataset.birthday),val=e.value.trim();
@@ -957,7 +965,7 @@ function exportQuarter(){const ds=serviceDates($('month').value);if(!ds.length){
 function quarterKey(value){if(!value)return '';const [y,m]=value.split('-').map(Number);return `${y}-Q${Math.floor((m-1)/3)+1}`}
 function currentWorshipPlan(){const key=quarterKey($('worshipMonth')?.value||$('month').value);d.worshipPlans[key]??={songs:[],weeks:{}};return d.worshipPlans[key]}
 const songTypes={fast:'快歌',taiwanese:'台語詩歌',slow:'國語慢歌'};
-function renderWorship(){if(!$('songTable'))return;const plan=currentWorshipPlan(),ds=quarterDates($('worshipMonth').value),[year,month]=($('worshipMonth').value||'').split('-').map(Number),q=month?Math.floor((month-1)/3)+1:0;$('worshipQuarterLabel').textContent=`${year||''} 年第 ${q||''} 季｜${ds.length} 個主日`;$('songPool').innerHTML=Object.keys(songTypes).map(type=>{const songs=plan.songs.filter(song=>song.type===type);return `<div class="song-category"><b>${songTypes[type]}（${songs.length} 首）</b><div>${songs.length?songs.map(song=>`<span class="song-chip">${esc(song.title)} <button data-song-del="${esc(song.id)}" aria-label="刪除歌曲">×</button></span>`).join(''):'<span class="muted">尚未加入</span>'}</div></div>`}).join('');let html='<thead><tr><th>日期</th><th>快歌</th><th>台語詩歌</th><th>國語慢歌（一）</th><th>國語慢歌（二）</th></tr></thead><tbody>';ds.forEach(date=>{const k=key(date),entry=plan.weeks[k]||{};html+=`<tr><td>${date.getMonth()+1}/${date.getDate()}</td>${['fast','taiwanese','slow1','slow2'].map(slot=>{const type=slot==='fast'?'fast':slot==='taiwanese'?'taiwanese':'slow',value=entry[slot]||'';return `<td>${cloudRole==='member'?esc(plan.songs.find(x=>x.id===value)?.title||'未安排'):`<select data-song-date="${k}" data-song-slot="${slot}"><option value="">未安排</option>${plan.songs.filter(song=>song.type===type).map(song=>`<option value="${esc(song.id)}" ${song.id===value?'selected':''}>${esc(song.title)}</option>`).join('')}</select>`}</td>`}).join('')}</tr>`});$('songTable').innerHTML=html+'</tbody>';const songIssues=ds.flatMap(date=>['fast','taiwanese','slow1','slow2'].map(slot=>planner.songError(plan,key(date),slot,plan.weeks[key(date)]?.[slot])).filter(Boolean));$('songStatus').textContent=songIssues.length?'已有 '+songIssues.length+' 個歌序欄位需確認（重複或類型不符）。請手動修正或確認後重新安排。':'';for(const id of ['songType','songName','addSong','autoSongs','replaceSongs'])$(id).disabled=cloudRole==='member';document.querySelectorAll('[data-song-del]').forEach(button=>button.disabled=cloudRole==='member');document.querySelectorAll('[data-song-date]').forEach(sel=>{sel.disabled=cloudRole==='member';sel.onchange=()=>{const current=currentWorshipPlan();const reason=planner.songError(current,sel.dataset.songDate,sel.dataset.songSlot,sel.value);if(reason){alert(reason);renderWorship();return;}current.weeks[sel.dataset.songDate]??={};current.weeks[sel.dataset.songDate][sel.dataset.songSlot]=sel.value;save()}});document.querySelectorAll('[data-song-del]').forEach(btn=>btn.onclick=()=>{if(!confirm('刪除這首歌？已排入主日的歌名會保留空白。'))return;const songId=btn.dataset.songDel;plan.songs=plan.songs.filter(song=>song.id!==songId);Object.values(plan.weeks).forEach(week=>Object.keys(week).forEach(slot=>{if(week[slot]===songId)week[slot]=''}));save();renderWorship()})}
+function renderWorship(){if(!$('songTable'))return;const plan=d.worshipPlans[quarterKey($('worshipMonth').value)]||{songs:[],weeks:{}},ds=quarterDates($('worshipMonth').value),[year,month]=($('worshipMonth').value||'').split('-').map(Number),q=month?Math.floor((month-1)/3)+1:0;$('worshipQuarterLabel').textContent=`${year||''} 年第 ${q||''} 季｜${ds.length} 個主日`;$('songPool').innerHTML=Object.keys(songTypes).map(type=>{const songs=plan.songs.filter(song=>song.type===type);return `<div class="song-category"><b>${songTypes[type]}（${songs.length} 首）</b><div>${songs.length?songs.map(song=>`<span class="song-chip">${esc(song.title)} <button data-song-del="${esc(song.id)}" aria-label="刪除歌曲">×</button></span>`).join(''):'<span class="muted">尚未加入</span>'}</div></div>`}).join('');let html='<thead><tr><th>日期</th><th>快歌</th><th>台語詩歌</th><th>國語慢歌（一）</th><th>國語慢歌（二）</th></tr></thead><tbody>';ds.forEach(date=>{const k=key(date),entry=plan.weeks[k]||{};html+=`<tr><td>${date.getMonth()+1}/${date.getDate()}</td>${['fast','taiwanese','slow1','slow2'].map(slot=>{const type=slot==='fast'?'fast':slot==='taiwanese'?'taiwanese':'slow',value=entry[slot]||'';return `<td>${cloudRole==='member'?esc(plan.songs.find(x=>x.id===value)?.title||'未安排'):`<select data-song-date="${k}" data-song-slot="${slot}"><option value="">未安排</option>${plan.songs.filter(song=>song.type===type).map(song=>`<option value="${esc(song.id)}" ${song.id===value?'selected':''}>${esc(song.title)}</option>`).join('')}</select>`}</td>`}).join('')}</tr>`});$('songTable').innerHTML=html+'</tbody>';const songIssues=ds.flatMap(date=>['fast','taiwanese','slow1','slow2'].map(slot=>planner.songError(plan,key(date),slot,plan.weeks[key(date)]?.[slot])).filter(Boolean));$('songStatus').textContent=songIssues.length?'已有 '+songIssues.length+' 個歌序欄位需確認（重複或類型不符）。請手動修正或確認後重新安排。':'';for(const id of ['songType','songName','addSong','autoSongs','replaceSongs'])$(id).disabled=cloudRole==='member';document.querySelectorAll('[data-song-del]').forEach(button=>button.disabled=cloudRole==='member');document.querySelectorAll('[data-song-date]').forEach(sel=>{sel.disabled=cloudRole==='member';sel.onchange=()=>{const current=currentWorshipPlan();const reason=planner.songError(current,sel.dataset.songDate,sel.dataset.songSlot,sel.value);if(reason){alert(reason);renderWorship();return;}current.weeks[sel.dataset.songDate]??={};current.weeks[sel.dataset.songDate][sel.dataset.songSlot]=sel.value;save()}});document.querySelectorAll('[data-song-del]').forEach(btn=>btn.onclick=()=>{if(!confirm('刪除這首歌？已排入主日的歌名會保留空白。'))return;const songId=btn.dataset.songDel;plan.songs=plan.songs.filter(song=>song.id!==songId);Object.values(plan.weeks).forEach(week=>Object.keys(week).forEach(slot=>{if(week[slot]===songId)week[slot]=''}));save();renderWorship()})}
 $('addSong').onclick=()=>{const title=$('songName').value.trim();if(!title){alert('請輸入歌名。');return}const plan=currentWorshipPlan();if(plan.songs.some(song=>song.title===title&&song.type===$('songType').value)){alert('這首歌已在本季歌庫。');return}plan.songs.push({id:'s'+crypto.randomUUID(),title,type:$('songType').value});$('songName').value='';save();renderWorship()};function fillSongs(replace=false){
   if(cloudMode&&!fullRoles.includes(cloudRole))return;
   const plan=currentWorshipPlan(),allDates=quarterDates($('worshipMonth').value).map(key),ds=allDates.filter(date=>date>=key(new Date()));
@@ -992,6 +1000,7 @@ let shareKey='';
 let accessLoading=false;
 const cloudMode=Boolean(api?.configured);
 let pendingInvite=null,backupCandidate=null,backupReadSeq=0;
+let draftBinding='',pendingRecovery=null,draftConflictBase=null,draftExpireTimer=null;
 function setLoginUI(visible){
   const personal=visible&&Boolean(pendingInvite);
   $('loginGuide').hidden=!visible||personal;
@@ -1136,6 +1145,60 @@ function queueAutosave(){
     if(cloudDirty&&!cloudAutoBlocked)cloudAction(()=>sendCloud(d),{background:true});
   },2200);
 }
+function clearDraftJournal(){
+  clearTimeout(draftExpireTimer);draftExpireTimer=null;
+  try{window.FudeDraft.clear(sessionStorage);}catch{}$('draftStatus').hidden=true;
+  pendingRecovery=null;draftConflictBase=null;if($('draftDialog').open)$('draftDialog').close();
+}
+function armDraftExpiry(at){
+  clearTimeout(draftExpireTimer);
+  draftExpireTimer=setTimeout(()=>{
+    try{window.FudeDraft.clear(sessionStorage);}catch{}
+    if(pendingRecovery){pendingRecovery=null;if($('draftDialog').open)$('draftDialog').close();cloudMessage('暫存草稿已逾時，保留雲端最新版。');}
+    if(cloudDirty){$('draftStatus').hidden=false;$('draftStatus').textContent='草稿暫存已逾時，仍保留在此頁。請立即儲存或下載。';}
+  },Math.max(0,at+window.FudeDraft.TTL-Date.now()));
+}
+function persistDraftJournal(){
+  if(!cloudReady||!cloudBase||!cloudDirty)return;
+  if(!draftBinding){$('draftStatus').hidden=false;$('draftStatus').textContent='尚未同步；此登入方式不會暫存雲端草稿。關閉或重新整理前請先儲存或下載資料。';return;}
+  const record=window.FudeDraft.make(draftConflictBase||cloudBase,d,draftBinding,cloudRole,cloudVersion);
+  let ok=false;try{ok=window.FudeDraft.write(sessionStorage,record);}catch{}
+  if(ok&&record)armDraftExpiry(record.at);
+  if(!record&&ok){$('draftStatus').hidden=true;return;}
+  $('draftStatus').hidden=false;
+  $('draftStatus').textContent=ok&&record?'修改已暫存在這個分頁（2 小時內重新整理可復原）。尚未同步到雲端。':'這次無法暫存草稿，請勿關閉頁面，先下載目前資料。';
+}
+function offerDraftRecovery(){
+  if(!draftBinding||!mayWrite()||!cloudBase){clearDraftJournal();return;}
+  let record=null;try{record=window.FudeDraft.read(sessionStorage,draftBinding,cloudRole);}catch{}
+  if(!record)return;
+  const result=window.FudeDraft.recover(record,cloudBase);
+  if(!result.conflicts.length&&!result.changed){clearDraftJournal();return;}
+  pendingRecovery={record,result};armDraftExpiry(record.at);
+  $('draftReview').textContent=result.conflicts.length?'其他同工也修改了相同資料。為避免覆蓋，請先下載草稿並人工核對，雲端資料未變更。':'發現這個分頁先前尚未送出的修改。可以繼續編輯，確認後再按立即儲存；不會直接覆蓋雲端。';
+  $('draftRestore').hidden=Boolean(result.conflicts.length);
+  $('draftDialog').showModal();
+}
+$('draftDialog').addEventListener('cancel',event=>event.preventDefault());
+$('draftRestore').onclick=()=>{
+  if(!cloudReady||!mayWrite()||!pendingRecovery||pendingRecovery.result.conflicts.length)return;
+  const data=pendingRecovery.result.data;
+  try{renderCloudData(data);}catch{renderCloudData(structuredClone(cloudBase));$('draftRestore').hidden=true;$('draftReview').textContent='草稿內容無法安全載入，請下載人工核對。';return;}
+  pendingRecovery=null;$('draftDialog').close();cloudDirty=true;cloudEditSeq++;cloudAutoPaused=true;
+  $('cloudSave').disabled=false;cloudMessage('已復原尚未同步的草稿，請確認後按立即儲存。');
+  persistDraftJournal();
+};
+$('draftExport').onclick=()=>{
+  if(!cloudReady||!mayWrite()||!pendingRecovery)return;
+  // Export only edited sections, without the session binding or credentials.
+  const {version,at,changes}=pendingRecovery.record;
+  const file=new Blob([JSON.stringify({format:'fude-unsynced-changes-v20',version,exportedAt:new Date(at).toISOString(),changes},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(file),anchor=document.createElement('a');anchor.href=url;anchor.download='福德同工-待同步修改.json';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
+$('draftDiscard').onclick=()=>{
+  if(!pendingRecovery||!confirm('確定不使用這份草稿？雲端最新版會保留。'))return;
+  clearDraftJournal();cloudMessage('已保留雲端最新版。');
+};
 function saveState() {
   if (!cloudMode) {
     try { localStorage.setItem('fude-v1',JSON.stringify(d));$('localSaveStatus').hidden=true; }
@@ -1145,6 +1208,7 @@ function saveState() {
   if (!cloudReady||!mayWrite()) return;
   cloudEditSeq++;
   cloudDirty=true;
+  persistDraftJournal();
   if(!cloudAutoBlocked){
     cloudAutoPaused=false;$('cloudSave').disabled=false;
     cloudMessage($('autoSaveEnabled').checked?'尚未同步 · 等候自動儲存':'尚未同步 · 請按立即儲存');
@@ -1187,7 +1251,7 @@ function lockWorkspace() {
   closeTaskEdit();$('taskSearch').value='';$('taskFilter').value='open';$('taskDeptFilter').value='';$('taskMineFilter').value='all';
   cloudReady=false;
   cancelAutosave();cloudAutoBlocked=false;cloudAutoPaused=false;cloudEditSeq++;
-  if(cloudRole&&cloudDirty) downloadCloudDraft();
+  clearDraftJournal();draftBinding='';
   cloudDirty=false;
   $('saveCollision').hidden=true;
   cloudRole='';
@@ -1337,7 +1401,9 @@ async function checkAccess() {
 
 async function loadCloud() {
   cancelAutosave();
+  const wasReady=cloudReady;
   const result=await api.workspace('read');
+  draftBinding=await api.draftBinding();
   cloudAutoBlocked=false;cloudAutoPaused=false;cloudEditSeq++;
   cloudRole=result.role;
   if(typeof result.name==='string'&&result.name.trim())homeIdentity=result.name.trim();
@@ -1353,6 +1419,7 @@ async function loadCloud() {
   $('importFirst').hidden=result.data!==null||cloudRole!=='admin';
   $('cloudSave').hidden=!mayWrite()||result.data===null;
   cloudMessage(result.data===null?'共用資料庫尚未初始化':'已讀取雲端資料');
+  if(wasReady||!result.data)clearDraftJournal();else offerDraftRecovery();
   if(cloudRole==='admin') {
     try {await Promise.all([loadNameList(),loadAudit(),loadQueue()]);}
     catch(error) {cloudMessage('管理工具尚未載入：'+error.message);}
@@ -1430,14 +1497,14 @@ async function sendCloud(data) {
     // Keystrokes made while the network request was in progress must not be lost.
     const conflicts=[];
     const rebased=window.FudeSync.mergeWorkspace(snapshot,d,savedData,conflicts);
-    if(conflicts.length){cloudDirty=true;stopForCollision(conflicts);return;}
+    if(conflicts.length){cloudDirty=true;draftConflictBase=baseAtStart;persistDraftJournal();stopForCollision(conflicts);return;}
     // Only redraw if remote updates changed this in-memory draft. Avoid disrupting inputs.
     if(!window.FudeSync.same(rebased,d))renderCloudData(rebased);
-    cloudDirty=true;$('cloudSave').disabled=false;
+    cloudDirty=true;persistDraftJournal();$('cloudSave').disabled=false;
     cloudMessage('前一批變更已同步 · 還有新變更待儲存。');return;
   }
   if(mergedRemote)renderCloudData(savedData);
-  cloudDirty=false;cloudAutoBlocked=false;
+  cloudDirty=false;cloudAutoBlocked=false;clearDraftJournal();
   $('saveCollision').hidden=true;$('cloudSave').disabled=true;
   cloudMessage('已儲存到雲端 · '+new Date(result.updatedAt).toLocaleTimeString('zh-TW'));
 }
@@ -1530,6 +1597,7 @@ function startCloud() {
   $('logout').onclick=async()=>{
     if(accessLoading||cloudBusy) return;
     if(cloudDirty&&!confirm('尚有未儲存的變更，登出前將下載草稿。繼續登出？'))return;
+    if(cloudDirty)downloadCloudDraft();
     lockWorkspace();
     try {await api.logout();}catch{}
     await checkAccess();
@@ -1577,7 +1645,7 @@ function startCloud() {
   }
   if(api.hasSession()) checkAccess();
   else {
-    setLoginUI(true);
+    clearDraftJournal();setLoginUI(true);
   }
   setInterval(()=>{if(api.hasSession()&&!document.hidden)checkAccess();},30000);
 }
