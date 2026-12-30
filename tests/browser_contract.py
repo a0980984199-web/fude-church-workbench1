@@ -154,7 +154,9 @@ def run_local(browser,base):
     p.locator('#taskList [data-task]').select_option('已完成')
     p.locator('#taskFilter').select_option('done')
     expect(p.locator('#taskList')).to_contain_text('已修正待辦')
-    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+2'), 'Task mobile overflow'
+    diagnostic=p.evaluate("""() => ({viewport:innerWidth,actual:document.documentElement.scrollWidth,
+      overflow:[...document.querySelectorAll('#meetings *')].filter(e=>e.getBoundingClientRect().right>innerWidth+2).map(e=>({tag:e.tagName,id:e.id,c:String(e.className).slice(0,70),right:e.getBoundingClientRect().right})).slice(0,15)})""")
+    assert diagnostic['actual']<=diagnostic['viewport']+2, f'Task mobile overflow: {diagnostic}' 
     tab(p,'home')
     expect(p.locator('.readiness-card')).to_be_visible()
     p.locator('[data-readiness-action=bulletin]').click()

@@ -99,3 +99,21 @@
 @media screen and (max-width:850px){.readiness-list{grid-template-columns:1fr}}
 @media screen and (max-width:480px){.task-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.task-tools{grid-template-columns:1fr}.task-tools label.full{grid-column:auto}.task-entry{grid-template-columns:minmax(0,1fr)!important}.task-entry .task-status{width:100%}#taskEditDialog .meeting-form{grid-template-columns:1fr}}
 @media print{#taskEditDialog{display:none!important}}
+/* Keep legacy meeting controls and the new tracker inside narrow viewports. */
+#meetings .card,#meetings .card>*{min-width:0;max-width:100%}
+#meetings .meeting-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+#meetings .meeting-form label,#meetings .field,#meetings .task-main,#meetings .row,#meetings #departmentCards label{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#meetings input,#meetings select,#meetings textarea{min-width:0;max-width:100%}
+#meetings .meeting-form input,#meetings .meeting-form select,#meetings .meeting-form textarea,#meetings .field input,#meetings .field textarea,#meetings #departmentCards input{width:100%;box-sizing:border-box}
+#meetings .meeting-entry,#meetings .duty-entry{min-width:0;overflow-wrap:anywhere}
+#meetings #departmentCards{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+@media screen and (max-width:700px){
+ #meetings .grid{grid-template-columns:minmax(0,1fr)}
+ #meetings .meeting-form{grid-template-columns:minmax(0,1fr)}
+ #meetings .meeting-form .full{grid-column:auto}
+ #meetings .task-entry{grid-template-columns:minmax(0,1fr)}
+ #meetings .task-entry .task-status{width:100%}
+ #meetings .task-entry .row{flex-wrap:wrap}
+ #meetings .task-entry .task-main{grid-column:auto}
+}
+@media print{#demoReload{display:none!important}}
