@@ -116,3 +116,14 @@
  header p{max-width:145px}
 }
 @media print{#displaySize,.workbench-utility{display:none!important}}
+
+@media screen{
+ #migrationResult{white-space:pre-line;background:#edf4eb;color:#254835;padding:14px;border-radius:10px;margin-top:12px;font-size:16px}
+ #checkMigration{margin-top:14px}
+ #syncJump:not([hidden]){display:block;position:sticky;top:env(safe-area-inset-top,0px);z-index:12;width:100%;min-height:46px;background:#fff0d6;color:#673a17;border:1px solid #cb9c63;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;padding:9px 12px;box-shadow:0 3px 12px #573a1918}
+ #cloudTools{scroll-margin-top:15px}
+ #workArea>.tabs{scroll-margin-top:68px}
+ #workArea .view{scroll-margin-top:64px}
+ #backupPanel summary{min-height:44px;line-height:44px}
+}
+@media print{#syncJump{display:none!important}}
