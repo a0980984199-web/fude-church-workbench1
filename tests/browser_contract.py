@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright, expect
 from pypdf import PdfReader
 from db_contract import ROOT, NAMES, issue, rpc, psql, literal
 
-ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.js','fude-home.css','fude-access.js','fude-access.css','fude-backup.js','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
+ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.js','fude-home.css','fude-access.js','fude-access.css','fude-backup.js','fude-draft.js','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
 FAKE='https://fude-fixture.supabase.co'
 MONTH='2099-01'
 DAY='2099-01-04'
@@ -329,7 +329,49 @@ def run_cloud(browser,base):
     a.locator('#title').fill('自動儲存測試')
     expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端',timeout=15000)
     assert server_state()['bulletins'][DAY]['title']=='自動儲存測試'
-    a.locator('#logout').click();expect(a.locator('#manualEntrance')).to_be_visible()
+    # V20: private same-tab draft survives reload, is not applied automatically.
+    a.locator('#autoSaveEnabled').uncheck()
+    a.locator('#title').fill('尚未同步的草稿')
+    expect(a.locator('#draftStatus')).to_contain_text('暫存在這個分頁')
+    assert a.evaluate("Boolean(sessionStorage.getItem('fude-tab-draft-v20'))")
+    assert not a.evaluate("Boolean(localStorage.getItem('fude-tab-draft-v20'))")
+    assert server_state()['bulletins'][DAY]['title']=='自動儲存測試'
+    a.reload();expect(a.locator('#draftDialog')).to_be_visible(timeout=15000)
+    a.locator('#draftRestore').click()
+    tab(a,'bulletin');set_date(a,'#bdate',DAY)
+    expect(a.locator('#title')).to_have_value('尚未同步的草稿')
+    assert server_state()['bulletins'][DAY]['title']=='自動儲存測試'
+    a.locator('#cloudSave').click();expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端')
+    assert server_state()['bulletins'][DAY]['title']=='尚未同步的草稿'
+    assert not a.evaluate("Boolean(sessionStorage.getItem('fude-tab-draft-v20'))")
+    # Shared device: no journal. The private device must detect a competing cloud edit on reload.
+    b.locator('#cloudReload').click();expect(b.locator('#cloudStatus')).to_contain_text('已讀取雲端資料')
+    b.locator('#autoSaveEnabled').uncheck()
+    tab(b,'bulletin');set_date(b,'#bdate',DAY)
+    a.locator('#autoSaveEnabled').uncheck()
+    a.locator('#title').fill('不可自動覆蓋的草稿')
+    b.locator('#title').fill('另一同工的正式修改')
+    assert not b.evaluate("Boolean(sessionStorage.getItem('fude-tab-draft-v20'))")
+    b.locator('#cloudSave').click();expect(b.locator('#cloudStatus')).to_contain_text('已儲存到雲端')
+    a.reload();expect(a.locator('#draftDialog')).to_be_visible(timeout=15000)
+    expect(a.locator('#draftReview')).to_contain_text('相同資料')
+    expect(a.locator('#draftRestore')).not_to_be_visible()
+    with a.expect_download() as dl:a.locator('#draftExport').click()
+    recovered=json.loads(Path(dl.value.path()).read_text())
+    assert recovered['format']=='fude-unsynced-changes-v20' and 'scope' not in recovered
+    assert recovered['changes']['bulletins']['after'][DAY]['title']=='不可自動覆蓋的草稿'
+    a.locator('#draftDiscard').click();expect(a.locator('#draftDialog')).not_to_be_visible()
+    assert server_state()['bulletins'][DAY]['title']=='另一同工的正式修改'
+    assert not a.evaluate("Boolean(sessionStorage.getItem('fude-tab-draft-v20'))")
+    # Manual logout clears an in-progress private journal and retains the server state.
+    tab(a,'bulletin');set_date(a,'#bdate',DAY);a.locator('#autoSaveEnabled').uncheck()
+    a.locator('#title').fill('登出前的草稿')
+    with a.expect_download() as dl:
+        a.locator('#logout').click()
+    expect(a.locator('#manualEntrance')).to_be_visible()
+    assert not a.evaluate("Boolean(sessionStorage.getItem('fude-tab-draft-v20'))")
+    assert server_state()['bulletins'][DAY]['title']=='另一同工的正式修改'
+    print('PASS: same-tab recovery, manual confirmation, competing update and export, shared-device privacy, successful save and logout cleanup.')
     assert not ea and not eb,(ea,eb)
     c1.close();c2.close()
     # A fresh member session must have neither editable roster nor internal tabs.

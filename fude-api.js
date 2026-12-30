@@ -84,6 +84,16 @@
     hasSession:()=>Boolean(session||nameSession),
     isNameSession:()=>Boolean(nameSession&&!session),
     securityReady,
+    // Recovery is restricted to an explicitly remembered name session. A digest
+    // binds the tab journal to that exact session without storing its credential.
+    async draftBinding(){
+      if(session||!nameSession||!crypto.subtle)return '';
+      try {
+        if(readName(localStorage)?.token!==nameSession.token)return '';
+        const value=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(url+'|'+nameSession.token));
+        return [...new Uint8Array(value)].map(x=>x.toString(16).padStart(2,'0')).join('');
+      }catch{return '';}
+    },
     async loginName(name,remember,invite) {
       await requireEnrollment(true);
       const data=await nameAccess('open',{name,remember,invite:String(invite||'').trim().toLowerCase()});
