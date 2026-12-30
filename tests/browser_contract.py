@@ -144,6 +144,9 @@ def run_local(browser,base):
     expect(p.locator('#home')).to_be_visible()
     expect(p.locator('#homePreviewName')).to_be_visible()
     expect(p.locator('#moreViews')).to_be_visible()
+    p.locator('#moreViews').click()
+    nav=p.locator('.tabs button').evaluate_all('(bs)=>[bs[0],bs[1],bs.at(-1)].map(b=>[b.offsetTop,b.offsetWidth])')
+    assert len(set(x[0] for x in nav))==1 and min(x[1] for x in nav)>=95,nav
     tab(p,'worship')
     expect(p.locator('#worship')).to_be_visible()
     expect(p.locator('#moreViews')).to_have_attribute('aria-expanded','false')
