@@ -18,6 +18,8 @@
   function merge(original,own,other,level){
    if(same(original,own))return other;
    if(same(original,other)||same(own,other))return own;
+   // A published bulletin is one atomic record: concurrent editing must not silently alter a finalized copy.
+   if(level.length===2&&level[0]==="bulletins"&&[original,own,other].some(v=>v?.publication!=null)){conflicts.push(level.join("／"));return own;}
    if(record(original)&&record(own)&&record(other)){
     const keys=new Set([...Object.keys(original),...Object.keys(own),...Object.keys(other)]);
     return Object.fromEntries([...keys].map(k=>[k,merge(Object.hasOwn(original,k)?original[k]:undefined,Object.hasOwn(own,k)?own[k]:undefined,Object.hasOwn(other,k)?other[k]:undefined,[...level,k])]).filter(([,v])=>v!==undefined));
