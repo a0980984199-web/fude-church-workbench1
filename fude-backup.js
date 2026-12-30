@@ -84,5 +84,29 @@
    return {key,label,current:a.size,backup:b.size,added:[...b.keys()].filter(k=>!a.has(k)).length,removed:[...a.keys()].filter(k=>!b.has(k)).length,changed:[...b.keys()].filter(k=>a.has(k)&&!equal(a.get(k),b.get(k))).length};
   });
  }
- return {FORMAT,MAX_BYTES,inspect,compare};
+ function readiness(d){
+  const names=new Map(),roles=new Set(d.roles.map(r=>r.id)),people=new Set(d.people.map(p=>p.id));
+  const clean=n=>String(n||'').normalize('NFKC').trim().toLowerCase();
+  for(const p of d.people){const n=clean(p.name);names.set(n,(names.get(n)||0)+1);}
+  const counts={
+   '同名或空白姓名':d.people.filter(p=>!clean(p.name)||names.get(clean(p.name))>1).length,
+   '找不到崗位的同工':d.people.filter(p=>p.roles.some(id=>!roles.has(id))).length,
+   '無法唯一對應的輪值人次':0,'找不到崗位的輪值欄位':0,
+   '找不到同工的請假紀錄':d.absences.filter(a=>a.personId?!people.has(a.personId):names.get(clean(a.person))!==1).length,
+   '找不到會議的交辦事項':0,'找不到曲目的歌序欄位':0
+  };
+  const meetings=new Set(d.meetings.map(m=>m.id));
+  for(const t of d.tasks)if(t.meetingId&&!meetings.has(t.meetingId))counts['找不到會議的交辦事項']++;
+  for(const week of Object.values(d.weeks))for(const [id,slots] of Object.entries(week)){
+   if(!roles.has(id)&&slots.some(Boolean))counts['找不到崗位的輪值欄位']++;
+   for(const n of slots)if(clean(n)&&names.get(clean(n))!==1)counts['無法唯一對應的輪值人次']++;
+  }
+  for(const plan of Object.values(d.worshipPlans)){
+   const ids=new Set(plan.songs.map(s=>s.id));
+   for(const w of Object.values(plan.weeks))for(const id of Object.values(w))if(id&&!ids.has(id))counts['找不到曲目的歌序欄位']++;
+  }
+  const issues=Object.entries(counts).filter(([,n])=>n).map(([label,n])=>label+' '+n);
+  return {issues,finalized:Object.values(d.bulletins).filter(b=>b.publication!=null).length};
+ }
+ return {FORMAT,MAX_BYTES,inspect,compare,readiness};
 });

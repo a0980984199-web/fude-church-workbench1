@@ -276,6 +276,8 @@ def run_local(browser,base):
     backup=json.loads(Path(dl.value.path()).read_text())
     assert backup['format']=='fude-workbench-backup-v1' and backup['data']['bulletins'][DAY]['photoX']==0
     p.locator('#backupPanel summary').click()
+    p.locator('#checkMigration').click()
+    expect(p.locator('#migrationResult')).to_contain_text('已定稿週報')
     p.locator('#backupFile').set_input_files({'name':'invalid.json','mimeType':'application/json','buffer':b'broken'})
     expect(p.locator('#backupReview')).to_contain_text('無法使用')
     expect(p.locator('#backupRestoreActions')).not_to_be_visible()
@@ -525,11 +527,15 @@ def run_resilience(browser,base):
     a.locator('#cloudSave').click()
     expect(a.locator('#cloudStatus')).to_contain_text('未同步')
     expect(a.locator('#cloudStatus')).to_have_attribute('data-sync-state','attention')
+    expect(a.locator('#syncJump')).to_be_visible()
+    a.locator('#syncJump').click()
+    expect(a.locator('#cloudStatus')).to_be_focused()
     assert server_state()==before
     expect(a.locator('#title')).to_have_value('網路中斷前的草稿')
     assert a.evaluate("Boolean(sessionStorage.getItem('fude-tab-draft-v20'))")
     a.locator('#cloudSave').click()
     expect(a.locator('#cloudStatus')).to_contain_text('已儲存到雲端')
+    expect(a.locator('#syncJump')).not_to_be_visible()
     assert server_state()['bulletins'][outage_day]['title']=='網路中斷前的草稿'
     # The server commits, but the browser never receives the success response.
     a.locator('#title').fill('伺服器已儲存但回應遺失')
