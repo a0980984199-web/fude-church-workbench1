@@ -166,7 +166,7 @@ select[aria-invalid="true"]{border-color:#b05b4e;background:#fff1e9}#planIssues{
 .bulletin-lifecycle[data-state="final"]{background:#e8f1e8}.bulletin-lifecycle[data-state="invalid"]{background:#fff0e6}
 .bulletin-lifecycle button{min-height:44px}.bulletin-lifecycle [hidden]{display:none!important}
 @media(max-width:600px){.bulletin-lifecycle .row button{width:100%}#bulletinArchive{max-width:100%}}
-</style><link rel="stylesheet" href="./church-calendar.css"><link rel="stylesheet" href="./fude-home.css"><link rel="stylesheet" href="./fude-access.css"><body><header><div><h1>福德同工</h1><p>主日服事安排與週報編輯</p></div><span>v21・同工共用工作台</span></header>
+</style><link rel="stylesheet" href="./church-calendar.css"><link rel="stylesheet" href="./fude-home.css"><link rel="stylesheet" href="./fude-access.css"><link rel="stylesheet" href="./fude-display.css"><body><header><div><h1>福德同工</h1><p>同心・同道｜教會工作台</p></div><div class="header-tools"><span class="header-version">V22</span><button id="displaySize" type="button" aria-pressed="false">放大文字</button></div></header>
 <div class="access-shell" id="accessPanel" hidden>
   <section class="card">
     <div class="row spread"><h2 id="accessTitle">同工登入</h2><div class="row">
@@ -210,7 +210,7 @@ select[aria-invalid="true"]{border-color:#b05b4e;background:#fff1e9}#planIssues{
     <p id="accessStatus" class="muted" role="status"></p>
   </section>
 </div>
-<main class="wrap" id="workArea" hidden><p id="localSaveStatus" role="status" class="muted" hidden></p><button id="localBackup" class="btn secondary" hidden>下載本機資料備份</button>
+<main class="wrap" id="workArea" hidden><div class="workbench-utility"><p id="localSaveStatus" role="status" class="muted" hidden></p><button id="localBackup" class="btn secondary" hidden>下載本機資料備份</button></div>
   <section class="card cloud-tools" id="cloudTools">
     <div class="row spread"><b id="cloudIdentity"></b><div class="row">
       <button id="cloudSave" class="btn" disabled>立即儲存</button><label class="muted" id="autoSaveLabel"><input id="autoSaveEnabled" type="checkbox" checked> 自動儲存</label>
@@ -370,7 +370,7 @@ select[aria-invalid="true"]{border-color:#b05b4e;background:#fff1e9}#planIssues{
   </dialog>
 </section>
 <div class="footer">福德浸信會　同心・同道　｜　(07) 723-0323　高雄市前鎮區瑞信街 25 號</div></main>
-<script src="./fude-config.js"></script><script src="./fude-api.js"></script><script src="./church-calendar.js"></script><script src="./fude-planner.js"></script><script src="./fude-sync.js"></script><script src="./fude-home.js"></script><script src="./fude-access.js"></script><script src="./fude-backup.js"></script><script src="./fude-draft.js"></script><script src="./fude-bulletin.js"></script><script src="./fude-word.js"></script>
+<script src="./fude-display.js"></script><script src="./fude-config.js"></script><script src="./fude-api.js"></script><script src="./church-calendar.js"></script><script src="./fude-planner.js"></script><script src="./fude-sync.js"></script><script src="./fude-home.js"></script><script src="./fude-access.js"></script><script src="./fude-backup.js"></script><script src="./fude-draft.js"></script><script src="./fude-bulletin.js"></script><script src="./fude-word.js"></script>
 <script>
 const seed={people:[],roles:[['禱告會',1],['招待（內）',1],['招待（外）',1],['主領',1],['配唱',2],['司琴',1],['司鼓',1],['音控',1],['兒童敬拜',2],['證道',1],['主日學',2],['奉獻禱告',1]].map((x,i)=>({id:'r'+i,name:x[0],count:x[1],active:true})),weeks:{},bulletins:{}};
 function normalizeState(value) {
@@ -1064,7 +1064,7 @@ let cloudBase=null;
 let shareKey='';
 let accessLoading=false;
 const cloudMode=Boolean(api?.configured);
-let pendingInvite=null,backupCandidate=null,backupReadSeq=0;
+let pendingInvite=null,backupCandidate=null,backupReadSeq=0,backupExportedState=null;
 let draftBinding='',pendingRecovery=null,draftConflictBase=null,draftExpireTimer=null;
 function setLoginUI(visible){
   const personal=visible&&Boolean(pendingInvite);
@@ -1099,13 +1099,13 @@ async function copyInviteField(id){
 $('copyInviteLink').onclick=()=>copyInviteField('inviteShareLink');
 $('copyInviteCode').onclick=()=>copyInviteField('inviteShareCode');
 function resetBackupReview(){
-  backupReadSeq++;backupCandidate=null;$('backupFile').value='';$('backupReview').textContent='';$('backupReview').dataset.error='false';
+  backupReadSeq++;backupCandidate=null;backupExportedState=null;$('backupFile').value='';$('backupReview').textContent='';$('backupReview').dataset.error='false';
   $('backupRestoreActions').hidden=true;$('restoreLocalBackup').disabled=true;
 }
 function backupAllowed(){return !cloudMode||(cloudReady&&cloudRole==='admin');}
 $('backupFile').onchange=async()=>{
   const input=$('backupFile'),file=input.files?.[0],seq=++backupReadSeq;
-  backupCandidate=null;$('backupRestoreActions').hidden=true;$('restoreLocalBackup').disabled=true;
+  backupCandidate=null;backupExportedState=null;$('backupRestoreActions').hidden=true;$('restoreLocalBackup').disabled=true;
   const review=$('backupReview');review.dataset.error='false';review.textContent='';
   if(!file||!backupAllowed())return;
   try{
@@ -1115,16 +1115,23 @@ $('backupFile').onchange=async()=>{
     backupCandidate=result;
     const c=result.counts,stamp=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'short'}).format(new Date(result.exportedAt));
     review.textContent='備份格式檢查通過（尚未寫入資料）\n備份時間：'+stamp+'\n資料版本：'+result.version+'\n同工 '+c.people+' 人、崗位 '+c.roles+' 個、輪值 '+c.weeks+' 日、週報 '+c.bulletins+' 份、會議 '+c.meetings+' 筆、交辦 '+c.tasks+' 筆、行程 '+c.events+' 筆。';
+    const comparison=window.FudeBackup.compare(d,result.data);
+    review.textContent+='\n\n與目前'+(cloudMode?'雲端工作台':'本機工作台')+'比較（只檢查，未寫入）：\n'+comparison.map(item=>item.label+'：'+item.current+' → '+item.backup+'（新增 '+item.added+'、變更 '+item.changed+'、移除 '+item.removed+'）').join('\n')+'\n小組、部門職掌與請假依完整內容比對，修改可能列為新增及移除。';
+    if(comparison.some(item=>item.removed>0))review.textContent+='\n注意：完整復原會移除備份中沒有的現有紀錄，請先核對。';
     $('backupRestoreActions').hidden=cloudMode||result.role!=='local';
     if(!cloudMode&&result.role!=='local')review.textContent+='\n此為雲端資料備份，只能檢查，不可在本機測試頁復原。';
   }catch(error){if(seq!==backupReadSeq)return;review.dataset.error='true';review.textContent='無法使用此備份：'+error.message;}
 };
 $('backupBeforeRestore').onclick=()=>{
   if(cloudMode||!backupCandidate||backupCandidate.role!=='local')return;
-  downloadCloudDraft();$('restoreLocalBackup').disabled=false;
+  downloadCloudDraft();backupExportedState=structuredClone(d);$('restoreLocalBackup').disabled=false;
 };
 $('restoreLocalBackup').onclick=()=>{
   if(cloudMode||!backupCandidate||backupCandidate.role!=='local'||$('restoreLocalBackup').disabled)return;
+  if(!backupExportedState||!window.FudeSync.same(backupExportedState,d)){
+    backupExportedState=null;$('restoreLocalBackup').disabled=true;
+    $('backupReview').textContent+='\n目前資料在下載備份後有變動，請再次下載目前備份才能復原。';return;
+  }
   if(!confirm('確定已保留目前備份？復原會取代這個瀏覽器的工作台資料，不會影響教會雲端。'))return;
   const original=d,review=$('backupReview');
   try{
@@ -1197,7 +1204,7 @@ function accessOptions(selected='',withAdmin=false) {
     '<option value="'+id+'"'+(selected===id?' selected':'')+'>'+name+'</option>'
   ).join('');
 }
-function cloudMessage(text){$('cloudStatus').textContent=text;}
+function cloudMessage(text){const status=$('cloudStatus');status.textContent=text;if(window.FudeDisplay)status.dataset.syncState=window.FudeDisplay.classify(text);}
 function accessMessage(text){$('accessStatus').textContent=text;}
 function mayWrite(){return fullRoles.includes(cloudRole)||cloudRole==='leader';}
 function cancelAutosave(){clearTimeout(cloudAutoTimer);cloudAutoTimer=null;}

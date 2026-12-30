@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright, expect
 from pypdf import PdfReader
 from db_contract import ROOT, NAMES, issue, rpc, psql, literal
 
-ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.js','fude-home.css','fude-access.js','fude-access.css','fude-backup.js','fude-draft.js','fude-bulletin.js','fude-word.js','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
+ASSETS=['index.html','fude-api.js','fude-planner.js','fude-sync.js','fude-home.js','fude-home.css','fude-access.js','fude-access.css','fude-backup.js','fude-draft.js','fude-bulletin.js','fude-word.js','fude-display.js','fude-display.css','church-calendar.js','church-calendar.css','sw.js','bulletin-photo.jpg','icon.svg','manifest.webmanifest','progress.html','pdf.min.mjs','pdf.worker.min.mjs','pdf-assets.mjs']
 FAKE='https://fude-fixture.supabase.co'
 MONTH='2099-01'
 DAY='2099-01-04'
@@ -118,6 +118,12 @@ def run_local(browser,base):
     expect(p.locator('#home')).to_be_visible()
     expect(p.locator('#homePreviewName')).to_be_visible()
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+2'), 'Mobile home overflows viewport'
+    p.locator('#displaySize').click()
+    assert p.evaluate("document.documentElement.dataset.fudeFont==='large'")
+    assert p.evaluate("document.documentElement.scrollWidth<=innerWidth+2"), 'Large-text mobile home overflows viewport'
+    p.reload()
+    assert p.evaluate("document.documentElement.dataset.fudeFont==='large'")
+    p.locator('#displaySize').click()
     p.locator('#homePreviewName').select_option('測試甲')
     expect(p.locator('#homeContent')).to_contain_text('測試甲，平安')
     tab(p,'schedule')
@@ -252,7 +258,14 @@ def run_local(browser,base):
     backup['data']['bulletins'][DAY]['title']='本機復原驗證'
     p.locator('#backupFile').set_input_files({'name':'valid.json','mimeType':'application/json','buffer':json.dumps(backup,ensure_ascii=False).encode()})
     expect(p.locator('#backupReview')).to_contain_text('檢查通過')
+    expect(p.locator('#backupReview')).to_contain_text('變更 1')
     expect(p.locator('#restoreLocalBackup')).to_be_disabled()
+    with p.expect_download(): p.locator('#backupBeforeRestore').click()
+    p.locator('#title').fill('下載備份後又修改')
+    p.locator('#restoreLocalBackup').click()
+    expect(p.locator('#backupReview')).to_contain_text('請再次下載目前備份')
+    expect(p.locator('#restoreLocalBackup')).to_be_disabled()
+    expect(p.locator('#title')).to_have_value('下載備份後又修改')
     with p.expect_download(): p.locator('#backupBeforeRestore').click()
     p.locator('#restoreLocalBackup').click()
     expect(p.locator('#backupReview')).to_contain_text('復原成功')

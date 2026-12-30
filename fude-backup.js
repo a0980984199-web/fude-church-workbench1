@@ -63,5 +63,26 @@
   }
   return {data:d,role:envelope.role,version:envelope.version,exportedAt:envelope.exportedAt,counts:{people:d.people.length,roles:d.roles.length,weeks:Object.keys(d.weeks).length,bulletins:Object.keys(d.bulletins).length,meetings:d.meetings.length,tasks:d.tasks.length,events:Object.keys(d.calendarEvents).length}};
  }
- return {FORMAT,MAX_BYTES,inspect};
+ // Read-only section comparison, not a merge or restore. Keyed records compare identity
+ // and exact content (including published bulletin snapshots); arrays preserve order.
+ const equal=(a,b)=>{
+  if(a===b)return true;
+  if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((v,i)=>equal(v,b[i]));
+  if(record(a)&&record(b)){const keys=Object.keys(a);return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));}
+  return false;
+ };
+ function compare(current,backup){
+  const sections=[['people','同工',true],['roles','崗位',true],['weeks','輪值日期',false],['bulletins','週報',false],['worshipPlans','季度歌單',false],['meetings','會議',true],['tasks','交辦',true],['calendarEvents','行事曆',false],['monthThemes','每月主題',false],['departmentOwners','部門負責人',false],['groups','小組',null],['duties','部門職掌',null],['absences','請假',null]];
+  // Lists without stable IDs are compared as exact-content multisets, including duplicates.
+  const canonical=v=>Array.isArray(v)?v.map(canonical):record(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+  const map=(data,key,keyed)=>{
+   if(keyed===null){const found=new Map(),counts=new Map();for(const value of (Array.isArray(data?.[key])?data[key]:[])){const signature=JSON.stringify(canonical(value));const n=(counts.get(signature)||0)+1;counts.set(signature,n);found.set(signature+'#'+n,value);}return found;}
+   return keyed?new Map((Array.isArray(data?.[key])?data[key]:[]).map(x=>[x.id,x])):new Map(Object.entries(record(data?.[key])?data[key]:{}));
+  };
+  return sections.map(([key,label,keyed])=>{
+   const a=map(current,key,keyed),b=map(backup,key,keyed);
+   return {key,label,current:a.size,backup:b.size,added:[...b.keys()].filter(k=>!a.has(k)).length,removed:[...a.keys()].filter(k=>!b.has(k)).length,changed:[...b.keys()].filter(k=>a.has(k)&&!equal(a.get(k),b.get(k))).length};
+  });
+ }
+ return {FORMAT,MAX_BYTES,inspect,compare};
 });
