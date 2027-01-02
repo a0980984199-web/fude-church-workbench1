@@ -144,6 +144,12 @@ def run_local(browser,base):
     expect(p.locator('#home')).to_be_visible()
     expect(p.locator('#homePreviewName')).to_be_visible()
     expect(p.locator('#moreViews')).to_be_visible()
+    p.locator('#easy26').click()
+    expect(p.locator('#quick25')).not_to_be_visible()
+    p.locator('#sun26').click()
+    expect(p.locator('.sunday26')).to_be_focused()
+    expect(p.locator('.sunday26 .team26')).to_be_visible()
+    p.locator('#easy26').click()
     p.locator('#me25').click()
     expect(p.locator('#profile25')).to_be_visible()
     p.locator('#mine25').click()
@@ -182,7 +188,7 @@ def run_local(browser,base):
     tab(p,'home')
     # Personal home can navigate to the correct quarter after an assignment.
     expect(p.locator('#homeContent')).to_contain_text('下次服事')
-    p.locator('[data-home-action=schedule]').last.click()
+    p.locator('.home-service [data-home-action=schedule]').last.click()
     expect(p.locator('#schedule')).to_be_visible()
     assert p.locator('#month').input_value()=='2099-01'
     # Mobile page itself should stay within viewport; the wide roster scrolls inside its container.
@@ -355,7 +361,7 @@ def test_home_cloud(a,b,day):
     expect(b.locator('#homeContent')).to_contain_text('首頁其他同工待辦')
     expect(b.locator('#homeContent')).not_to_contain_text('首頁個人待辦')
     assert a.evaluate('document.documentElement.scrollWidth<=innerWidth+2'),'Cloud mobile home overflow'
-    a.locator('[data-home-action=schedule]').last.click()
+    a.locator('.home-service [data-home-action=schedule]').last.click()
     expect(a.locator('#schedule')).to_be_visible()
     assert a.locator('#month').input_value()==day[:7]
     expect(a.locator(f'tr[data-service-date="{day}"]')).to_have_class('home-highlight')
@@ -476,7 +482,7 @@ def run_cloud(browser,base):
     expect(m.locator('#moreViews')).not_to_be_visible()
     expect(m.locator('.tab[data-v="bulletin"]')).not_to_be_visible()
     expect(m.locator('#generate')).not_to_be_visible()
-    m.locator('[data-home-action=schedule]').last.click()
+    m.locator('.home-service [data-home-action=schedule]').last.click()
     expect(m.locator('#schedule')).to_be_visible()
     assert m.locator('#table select').count()==0
     assert not em,em

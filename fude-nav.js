@@ -25,7 +25,7 @@ if($('demoLoginStart')){
  const tools=document.querySelector('.workbench-utility');tools.before($('localSaveStatus'));
  panel.append(tools,$('backupPanel'));
  $('demoLoginStart').addEventListener('click',()=>{panel.close();window.scrollTo(0,0)});
- document.querySelector('header').insertAdjacentHTML('afterend','<div id="notice25">V25 私人測試 · 請勿輸入真實個資 <button type="button">體驗登入</button></div>');
+ document.querySelector('header').insertAdjacentHTML('afterend','<div id="notice25">V26 私人測試 · 請勿輸入真實個資 <button type="button">體驗登入</button></div>');
  $('notice25').querySelector('button').onclick=()=>$('demoLoginStart').click();
 }
 const intro=document.createElement('div');intro.className='intro25';
@@ -44,3 +44,54 @@ new MutationObserver(shortcuts).observe($('homeContent'),{childList:true});
 new MutationObserver(shortcuts).observe(nav,{subtree:true,attributes:true,attributeFilter:['hidden']});shortcuts();
 })();
 toggleViews(false);
+
+(()=>{
+const root=document.documentElement;
+let easy=false;
+try{easy=localStorage.getItem('fude-easy26')==='1'}catch{}
+function paint(){
+ root.classList.toggle('easy26',easy);
+ const b=$('easy26');if(!b)return;
+ b.setAttribute('aria-pressed',String(easy));b.textContent=easy?'回到完整模式':'簡易模式';
+}
+$('homeContent').addEventListener('click',e=>{
+ if(e.target.id==='easy26'){
+  easy=!easy;paint();try{localStorage.setItem('fude-easy26',easy?'1':'0')}catch{}
+ }
+ if(e.target.id==='sun26'){
+  const section=document.querySelector('.sunday26');
+  section?.focus({preventScroll:true});section?.scrollIntoView({block:'start'});
+ }
+});
+new MutationObserver(paint).observe($('homeContent'),{childList:true});paint();
+const banner=document.querySelector('.intro25');
+const slides=[...banner.childNodes];let index=0,posters=[];
+const controls=document.createElement('div');controls.className='pager26';banner.after(controls);
+function draw(){
+ banner.replaceChildren();controls.replaceChildren();
+ if(!index)banner.append(...slides);
+ else{const img=document.createElement('img');img.src=posters[index-1];img.alt='活動海報 '+index;banner.append(img)}
+ if(posters.length){
+  for(let n=0;n<=posters.length;n++){
+   const b=document.createElement('button');b.textContent=n?'海報 '+n:'主題';
+   b.setAttribute('aria-pressed',String(index===n));b.onclick=()=>{index=n;draw();controls.children[n].focus()};controls.append(b)
+  }
+ }
+}
+if($('demoLoginStart')){
+ const box=document.createElement('details');box.className='poster26';
+ box.innerHTML='<summary>預覽活動海報</summary><p>選 1–3 張 JPG、PNG 或 WebP，每張最多 5 MB。只在這個分頁預覽，重新整理後清除。</p><input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="選擇活動海報"><p role="status"></p><button type="button" class="btn secondary">清除海報</button>';
+ $('profile25').append(box);
+ const input=box.querySelector('input'),status=box.querySelector('[role=status]');
+ const clear=()=>{posters.forEach(url=>URL.revokeObjectURL(url));posters=[];index=0;draw();input.value='';status.textContent='已清除預覽'};
+ box.querySelector('button').onclick=clear;
+ input.onchange=async()=>{
+  const files=[...input.files];if(!files.length)return;
+  if(files.length>3||files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5242880)){status.textContent='請確認張數、格式和檔案大小。';return}
+  const urls=files.map(f=>URL.createObjectURL(f));input.disabled=true;box.querySelector('button').disabled=true;
+  try{await Promise.all(urls.map(url=>{const img=new Image();img.src=url;return img.decode()}));clear();posters=urls;index=1;draw();status.textContent='預覽已更新';$('profile25').close();openView('home')}
+  catch{urls.forEach(url=>URL.revokeObjectURL(url));status.textContent='圖片無法開啟，請重新選擇。'}
+  finally{input.disabled=false;box.querySelector('button').disabled=false}
+ };
+}
+})();
